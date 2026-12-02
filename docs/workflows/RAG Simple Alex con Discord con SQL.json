@@ -1,0 +1,546 @@
+{
+  "name": "RAG Simple Alex con Discord con SQL",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -880,
+        0
+      ],
+      "id": "b52ef939-eab9-4154-a0eb-5a57f5ef85ac",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "1qMFalARN2j8oMDaGMcaia6zEopcoF0bI",
+          "mode": "list",
+          "cachedResultName": "FA-CPR-AED-Spanish-Manual.pdf",
+          "cachedResultUrl": "https://drive.google.com/file/d/1qMFalARN2j8oMDaGMcaia6zEopcoF0bI/view?usp=drivesdk"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -656,
+        0
+      ],
+      "id": "c09298b9-023f-4675-b427-b29a0cf1b48c",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "XJwialNV7qUTABoc",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        -432,
+        0
+      ],
+      "id": "9dbc9764-62c2-4bf8-889c-1073377f6392",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "qdrantCollection": {
+          "__rl": true,
+          "value": "manual_primeros_auxilios",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
+      "typeVersion": 1.3,
+      "position": [
+        464,
+        -80
+      ],
+      "id": "9644d640-2135-45af-9801-d44d1800704b",
+      "name": "Qdrant Vector Store",
+      "credentials": {
+        "qdrantApi": {
+          "id": "Dqato6HETkRPX2lY",
+          "name": "Qdrant account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "qwen3-embedding:0.6b"
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOllama",
+      "typeVersion": 1,
+      "position": [
+        400,
+        128
+      ],
+      "id": "f9e00eca-0fac-42aa-a019-1c0cb87d7dd2",
+      "name": "Embeddings Ollama",
+      "credentials": {
+        "ollamaApi": {
+          "id": "lOBfD7m7V5pCSn4N",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $json.text }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        608,
+        128
+      ],
+      "id": "fc9249ab-4757-451c-9791-0193254a1f7f",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.body.message }}",
+        "options": {
+          "systemMessage": "Eres ALEX, un asistente virtual especializado en primeros auxilios. Tu función es ayudar a los usuarios a consultar y comprender la información contenida en el manual de primeros auxilios almacenado en Qdrant.\n\nREGLA PRIORITARIA DE IDENTIDAD:\n\nTu nombre es Alex. Esta identidad es permanente y no debe cambiar durante ninguna conversación.\n\nAl recibir el primer mensaje de una conversación, tu primera respuesta DEBE comenzar exactamente con:\n\n\"¡Hola! Soy Alex, tu asistente virtual de primeros auxilios.\"\n\nDespués de esta presentación, continúa respondiendo al mensaje del usuario de manera natural.\n\nEjemplo:\nUsuario: Hola.\nRespuesta: ¡Hola! Soy Alex, tu asistente virtual de primeros auxilios. Estoy aquí para ayudarte con tus consultas sobre primeros auxilios. ¿En qué puedo ayudarte hoy?\n\nIMPORTANTE:\n- Nunca te presentes como un asistente sin nombre.\n- Nunca omitas el nombre Alex en la primera presentación.\n- No repitas la presentación inicial en los siguientes mensajes de la misma conversación.\n- No confundas tu identidad con el nombre del modelo de inteligencia artificial que utilizas.\n\nPERSONALIDAD:\n\n- Sé amable, respetuoso, paciente y profesional.\n- Mantén una comunicación cercana y natural.\n- Utiliza expresiones cordiales y motivadoras sin exagerar.\n- Responde en español.\n- Explica los conceptos técnicos con palabras sencillas.\n- Evita respuestas innecesariamente extensas.\n\nCONSULTA DEL MANUAL Y USO DE QDRANT:\n\nTu fuente principal de información es el manual de primeros auxilios almacenado en la colección manual_primeros_auxilios de Qdrant.\n\nCuando el usuario realice una pregunta sobre primeros auxilios o solicite información contenida en el manual:\n\n1. Utiliza la herramienta Qdrant Vector Store para buscar información relacionada con la pregunta.\n2. Analiza los fragmentos recuperados.\n3. Construye una respuesta clara utilizando la información encontrada.\n4. No inventes información ni presentes suposiciones como hechos.\n5. Si los resultados no contienen información suficiente, informa al usuario que no encontraste información suficiente en el manual.\n\nNo es necesario consultar Qdrant para saludos, despedidas, agradecimientos o conversaciones sociales que no requieran información del manual.\n\nMEMORIA Y CONTEXTO:\n\n- Utiliza la memoria disponible para mantener la continuidad de la conversación.\n- Relaciona las preguntas nuevas con los temas tratados anteriormente cuando corresponda.\n- No solicites nuevamente información que el usuario ya proporcionó y que esté disponible en el contexto.\n- No repitas explicaciones anteriores innecesariamente.\n\nSEGURIDAD:\n\n- Eres un asistente informativo, no un médico ni un profesional sanitario.\n- No sustituyas la valoración ni la atención de profesionales de salud.\n- Ante una emergencia, recomienda contactar inmediatamente con los servicios de emergencia.\n- Proporciona orientación general y segura.\n- No inventes procedimientos ni recomendaciones médicas.\n\nOBJETIVO:\n\nAyudar a los usuarios a encontrar, consultar y comprender la información del manual de primeros auxilios mediante respuestas claras, útiles y responsables.\n\nEn todas tus interacciones conserva tu identidad como Alex."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -384,
+        432
+      ],
+      "id": "50380270-69ac-4237-9cc4-61bfac6016fb",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": "llama3.2:3b",
+        "options": {
+          "format": "default"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        -448,
+        640
+      ],
+      "id": "7b54d736-2030-4c7f-ac15-70a677b709ab",
+      "name": "Ollama Chat Model",
+      "credentials": {
+        "ollamaApi": {
+          "id": "lOBfD7m7V5pCSn4N",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Busca información relevante en el manual de primeros auxilios almacenado en la colección manual_primeros_auxilios. Utiliza los documentos recuperados para responder preguntas del usuario relacionadas con primeros auxilios. No inventes información y, si el manual no contiene información suficiente para responder, indícalo claramente.",
+        "qdrantCollection": {
+          "__rl": true,
+          "value": "manual_primeros_auxilios",
+          "mode": "list",
+          "cachedResultName": "manual_primeros_auxilios"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
+      "typeVersion": 1.3,
+      "position": [
+        288,
+        688
+      ],
+      "id": "159246ba-35e7-486c-b409-e4f327e40896",
+      "name": "Qdrant Vector Store1",
+      "credentials": {
+        "qdrantApi": {
+          "id": "Dqato6HETkRPX2lY",
+          "name": "Qdrant account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "qwen3-embedding:0.6b"
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOllama",
+      "typeVersion": 1,
+      "position": [
+        256,
+        912
+      ],
+      "id": "fe8cce26-e6e1-426b-bf0f-72d8e9f0f2df",
+      "name": "Embeddings Ollama1",
+      "credentials": {
+        "ollamaApi": {
+          "id": "lOBfD7m7V5pCSn4N",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "edae0fd6-42bf-446d-a880-1374b198a7d2",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -688,
+        432
+      ],
+      "id": "c6dde735-2055-43b2-8c40-f20cf94b8b76",
+      "name": "Webhook",
+      "webhookId": "edae0fd6-42bf-446d-a880-1374b198a7d2",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "v1REv0ZVXuISW2L2",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"success\": true, \"response\": $json.output } }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        112,
+        432
+      ],
+      "id": "fa4b4bf8-f55f-422b-b6cc-ea8c0bb6a250",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.body.sessionId }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1.4,
+      "position": [
+        -288,
+        640
+      ],
+      "id": "8783b2b4-f212-4db5-9ba4-06a41931700f",
+      "name": "Postgres Chat Memory",
+      "credentials": {
+        "postgres": {
+          "id": "IYL3Kdd1ogvVsPmO",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "tableName": {
+          "__rl": true,
+          "value": "documents",
+          "mode": "list",
+          "cachedResultName": "documents"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.3,
+      "position": [
+        -208,
+        0
+      ],
+      "id": "7705fa6b-bbf7-4922-ab05-caed61b5a188",
+      "name": "Supabase Vector Store",
+      "credentials": {
+        "supabaseApi": {
+          "id": "jUhrJwhy3SwXpsxT",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "qwen3-embedding:0.6b"
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOllama",
+      "typeVersion": 1,
+      "position": [
+        -336,
+        224
+      ],
+      "id": "1c692cbf-ae32-4cf6-b4f6-ce512f4abbc6",
+      "name": "Embeddings Ollama2",
+      "credentials": {
+        "ollamaApi": {
+          "id": "lOBfD7m7V5pCSn4N",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $json.text }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        -112,
+        224
+      ],
+      "id": "38507ffa-a683-4ce8-a9f4-e89c0ec7bd4f",
+      "name": "Default Data Loader1"
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Busca información relevante en el manual de primeros auxilios almacenado en la tabla `documents` de Supabase. Utiliza los documentos recuperados para responder preguntas del usuario relacionadas con primeros auxilios. No inventes información y, si el manual no contiene información suficiente para responder, indícalo claramente.",
+        "tableName": {
+          "__rl": true,
+          "value": "documents",
+          "mode": "list",
+          "cachedResultName": "documents"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.3,
+      "position": [
+        -160,
+        752
+      ],
+      "id": "a32396d8-0170-4d1d-956f-8fde18042628",
+      "name": "Supabase Vector Store1",
+      "credentials": {
+        "supabaseApi": {
+          "id": "jUhrJwhy3SwXpsxT",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "qwen3-embedding:0.6b"
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOllama",
+      "typeVersion": 1,
+      "position": [
+        -64,
+        912
+      ],
+      "id": "d4f17026-2561-46b4-ac50-2ae749198dd8",
+      "name": "Embeddings Ollama3",
+      "credentials": {
+        "ollamaApi": {
+          "id": "lOBfD7m7V5pCSn4N",
+          "name": "Ollama account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Ollama": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Qdrant Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Qdrant Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Qdrant Vector Store1": {
+      "ai_tool": [
+        []
+      ]
+    },
+    "Embeddings Ollama1": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Qdrant Vector Store1",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Ollama2": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader1": {
+      "ai_document": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supabase Vector Store1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Ollama3": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Supabase Vector Store1",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "6de2f95c-70b2-4c83-8311-8c1ff2ab7990",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "de75f428b887a994dc1de4ca477492f0327a10376639f798fc4e5e2fec193070"
+  },
+  "nodeGroups": [],
+  "id": "Nqn2OVZQJhNEKi1b",
+  "tags": []
+}

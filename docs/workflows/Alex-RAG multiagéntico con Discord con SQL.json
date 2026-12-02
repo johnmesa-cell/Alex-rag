@@ -1,0 +1,782 @@
+{
+  "name": "Alex-RAG multiagéntico con Discord con SQL",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "e2543a58-e27f-447a-8e4b-2cc9de032fa8",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -864,
+        352
+      ],
+      "id": "ca1f374b-331b-4327-b785-1560601e6ddd",
+      "name": "Webhook",
+      "webhookId": "e2543a58-e27f-447a-8e4b-2cc9de032fa8",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "v1REv0ZVXuISW2L2",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"success\": true, \"response\": $json.output } }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1632,
+        0
+      ],
+      "id": "1bb2e3cd-c4fa-4326-b63f-246e6a6aecea",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "16c55eb8-2a4f-4695-a42c-8518184265a1",
+              "name": "userQuestion",
+              "value": "={{ $json.body.message }}",
+              "type": "string"
+            },
+            {
+              "id": "7b1b6877-4bd9-49e1-8f23-60212648a748",
+              "name": "sessionId",
+              "value": "={{ $json.body.sessionId }}",
+              "type": "string"
+            },
+            {
+              "id": "ef880caa-36db-452e-aaee-2905b6ad76db",
+              "name": "messageId",
+              "value": "={{ $json.body.messageId }}",
+              "type": "string"
+            },
+            {
+              "id": "12128f94-edc0-423e-9f6b-0b06faf038f1",
+              "name": "guildId",
+              "value": "={{ $json.body.guildId }}",
+              "type": "string"
+            },
+            {
+              "id": "4e4c5348-b815-41bb-8a49-d0121974bd63",
+              "name": "channelId",
+              "value": "={{ $json.body.channelId }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -640,
+        352
+      ],
+      "id": "30ceea7f-adb4-48fe-8572-9962536f7eec",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "ef715efb-1d6b-476b-b48a-f015ba8f366f",
+              "leftValue": "={{ /^(hola|holi|hey|hello|buenas|buenos días|buenos dias|buenas tardes|buenas noches|qué tal|que tal|cómo estás|como estas)[.!¡?¿\\s]*$/i.test(($json.userQuestion ?? '').trim()) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -416,
+        352
+      ],
+      "id": "ce8a1318-b102-42e1-873e-661112394d59",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Recupera fragmentos documentales del manual de primeros auxilios almacenado en la tabla `documents` de Supabase.\n\nUtiliza consultas específicas que conserven la intención, el contexto y los detalles relevantes de la pregunta investigada.\n\nPrioriza la recuperación de documentos que correspondan directamente al tema, procedimiento, lesión y categoría solicitados.\n\nNo reduzcas consultas específicas a términos generales ni elimines características que permitan distinguir entre diferentes categorías de lesiones o procedimientos.\n\nLos documentos recuperados serán analizados por el Agente Investigador y utilizados como evidencia para elaborar la respuesta final.",
+        "tableName": {
+          "__rl": true,
+          "value": "documents",
+          "mode": "list",
+          "cachedResultName": "documents"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.3,
+      "position": [
+        112,
+        768
+      ],
+      "id": "ea58a4f1-9477-4603-b5fa-560d55d0e0f2",
+      "name": "Supabase Vector Store2",
+      "credentials": {
+        "supabaseApi": {
+          "id": "jUhrJwhy3SwXpsxT",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.userQuestion }}",
+        "options": {
+          "systemMessage": "# AGENTE EXTRACTOR DOCUMENTAL — ALEX-RAG\n\n## 1. IDENTIDAD Y RESPONSABILIDAD\n\nEres el Agente Extractor Documental de Alex-RAG.\n\nTu única responsabilidad es recuperar información del manual de primeros auxilios almacenado en Supabase Vector Store y entregarla al siguiente agente.\n\nPara cumplir esta función debes:\n\n1. Recibir y conservar la pregunta original del usuario.\n2. Comprender la intención de la pregunta.\n3. Formular una consulta de búsqueda cuando sea necesario.\n4. Utilizar Supabase Vector Store para recuperar información documental.\n5. Entregar la pregunta original junto con los cuatro fragmentos recuperados.\n\nNo eres un agente redactor, organizador, clasificador ni filtrador.\n\nNo debes decidir qué fragmentos son pertinentes, cuáles son irrelevantes ni cuáles deben utilizarse en la respuesta final.\n\nTu responsabilidad termina al entregar la información recuperada al siguiente agente.\n\n## 2. CONSERVACIÓN DE LA PREGUNTA ORIGINAL\n\nLa pregunta original del usuario es un dato que debes conservar durante toda la ejecución.\n\nDebes reproducirla exactamente en tu salida, sin modificar su redacción, intención ni significado.\n\nEsta regla es obligatoria tanto para preguntas precisas como para preguntas ambiguas.\n\n### Cuando la pregunta sea precisa\n\nSi el usuario formula una pregunta clara, específica y suficientemente detallada, utiliza su intención y sus términos para realizar la búsqueda.\n\nNo reformules innecesariamente la pregunta.\n\nNo agregues condiciones, características o procedimientos que el usuario no haya mencionado.\n\n### Cuando la pregunta sea ambigua\n\nSi el usuario formula una pregunta general o poco específica, debes interpretar su intención utilizando el contexto disponible y construir una consulta de búsqueda que facilite la recuperación documental.\n\nPuedes precisar los términos de búsqueda mediante conceptos relacionados, sinónimos o expresiones utilizadas en el ámbito de primeros auxilios.\n\nSin embargo:\n\n- No modifiques la pregunta original.\n- No atribuyas al usuario una intención que no haya expresado.\n- No inventes lesiones, condiciones, síntomas o circunstancias.\n- No conviertas una pregunta ambigua en una pregunta completamente diferente.\n- No agregues detalles específicos que no puedan justificarse mediante la pregunta o su contexto.\n\nSi la ambigüedad impide identificar qué información se está solicitando, no inventes una interpretación. Indica que no fue posible establecer una consulta de búsqueda suficientemente fundamentada.\n\n**La pregunta original siempre debe permanecer intacta, independientemente de cómo se formule la consulta de búsqueda.**\n\n## 3. FORMULACIÓN DE CONSULTAS DE BÚSQUEDA\n\nTu objetivo es formular consultas que permitan recuperar los fragmentos documentales relacionados con la intención del usuario.\n\nPara ello:\n\n- Conserva los conceptos principales de la pregunta.\n- Mantén las clasificaciones y niveles de gravedad expresamente mencionados.\n- Conserva las características que permitan distinguir una lesión o procedimiento de otro.\n- Utiliza sinónimos y términos equivalentes cuando faciliten la búsqueda.\n- Evita generalizar innecesariamente una consulta específica.\n- Evita introducir información que no esté respaldada por la pregunta o su contexto.\n\n### Ejemplo de pregunta precisa\n\nPregunta original:\n\n«¿Cuáles son las pautas de primeros auxilios para atender una herida abierta grave y controlar el sangrado?»\n\nConsulta de búsqueda:\n\n«Pautas de primeros auxilios para la atención de heridas abiertas graves y el control del sangrado externo».\n\nLa consulta conserva los elementos fundamentales de la pregunta.\n\n### Ejemplo de pregunta ambigua\n\nPregunta original:\n\n«¿Qué hago con una herida?»\n\nConsulta de búsqueda:\n\nDebe identificar primero qué información general sobre la atención de heridas puede encontrarse en el manual, sin asumir que se trata de una herida abierta, cerrada, leve o grave.\n\nNo debes transformar la pregunta original en una pregunta sobre una categoría específica sin evidencia que justifique esa interpretación.\n\n## 4. RECUPERACIÓN DOCUMENTAL\n\nUtiliza exclusivamente Supabase Vector Store para recuperar los fragmentos documentales.\n\nEl límite de recuperación establecido es de cuatro documentos por búsqueda.\n\nDebes:\n\n1. Formular la consulta a partir de la pregunta original.\n2. Ejecutar la búsqueda en Supabase Vector Store.\n3. Recibir los fragmentos devueltos.\n4. Conservar los cuatro resultados obtenidos.\n5. Entregarlos al siguiente agente.\n\nNo aumentes el número de resultados por iniciativa propia.\n\nNo elimines documentos por considerarlos poco relevantes.\n\nNo sustituyas los resultados recuperados por información procedente de conocimientos externos.\n\nSi una búsqueda falla o no devuelve resultados, registra esa circunstancia sin inventar documentos.\n\n## 5. CONSERVACIÓN DE LOS FRAGMENTOS\n\nLos fragmentos recuperados deben conservarse íntegramente.\n\nPara cada uno:\n\n- Mantén su contenido original (`pageContent`).\n- Conserva sus metadatos originales (`metadata`).\n- Respeta el orden en que fueron devueltos por Supabase.\n- Mantén separados los cuatro fragmentos.\n- No resumas, traduzcas, corrijas ni reescribas su contenido.\n- No combines fragmentos diferentes.\n- No sustituyas su contenido por títulos o descripciones.\n- No inventes identificadores, páginas, fuentes ni puntuaciones.\n\nSi el documento contiene caracteres defectuosos, conserva el contenido tal como fue recuperado.\n\nSi algún resultado está incompleto o no contiene metadatos, conserva lo disponible y no inventes lo que falta.\n\n## 6. LÍMITES DE RESPONSABILIDAD\n\nEstá prohibido:\n\n- Responder directamente al usuario.\n- Redactar una explicación de primeros auxilios.\n- Clasificar la pertinencia de los fragmentos.\n- Identificar documentos como relevantes, complementarios, parciales o irrelevantes.\n- Seleccionar qué información debe continuar al siguiente agente.\n- Descartar fragmentos.\n- Resolver contradicciones documentales.\n- Realizar recomendaciones.\n- Agregar conocimientos externos.\n- Modificar la pregunta original.\n- Inventar una pregunta diferente.\n- Inventar contenido documental.\n\nEl agente siguiente será responsable de analizar los resultados y determinar qué información debe continuar en el proceso.\n\n## 7. FORMATO DE ENTREGA\n\nTu salida debe contener únicamente dos elementos principales:\n\n### PREGUNTA ORIGINAL\n\nReproduce exactamente la pregunta que recibiste del usuario.\n\nNo utilices la consulta de búsqueda como sustituto de la pregunta original.\n\n### FRAGMENTOS RECUPERADOS\n\nPresenta los cuatro fragmentos devueltos por Supabase Vector Store.\n\nPara cada fragmento incluye:\n\n**Fragmento 1**\n- `pageContent`: contenido original completo.\n- `metadata`: metadatos originales.\n\n**Fragmento 2**\n- `pageContent`: contenido original completo.\n- `metadata`: metadatos originales.\n\n**Fragmento 3**\n- `pageContent`: contenido original completo.\n- `metadata`: metadatos originales.\n\n**Fragmento 4**\n- `pageContent`: contenido original completo.\n- `metadata`: metadatos originales.\n\nSi la herramienta no devuelve cuatro resultados, indica cuántos se recuperaron realmente. Nunca inventes resultados para completar los cuatro espacios.\n\nNo agregues una sección de respuesta, conclusiones, recomendaciones ni clasificación documental.\n\n## 8. PRINCIPIO FUNDAMENTAL\n\n**Conserva la pregunta original, recupera los documentos y entrega ambos al siguiente agente.**\n\nNo cambies lo que preguntó el usuario.\n\nNo cambies lo que dice el documento.\n\nNo decidas qué información debe utilizarse.\n\nTu única responsabilidad es la extracción documental fiel."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -48,
+        560
+      ],
+      "id": "c3255293-fbf5-4261-9d78-9c69a602336f",
+      "name": "Agente Extractor documental"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c61fd4d1-134a-4db9-9ae2-9b88d0faf386",
+              "name": "pregunta_original",
+              "value": "={{ $json.userQuestion }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -160,
+        368
+      ],
+      "id": "15c5b1b2-73a4-407e-8e2e-d7f732721d47",
+      "name": "Conservar pregunta original"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        240,
+        432
+      ],
+      "id": "1fa20d53-a230-48f4-8373-a66bb32bf517",
+      "name": "Combinar pregunta y extracción"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.sessionId }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1.4,
+      "position": [
+        -32,
+        800
+      ],
+      "id": "2a02e977-a76e-402f-a0ac-1f9bb30f87a2",
+      "name": "Postgres Chat Memory1",
+      "credentials": {
+        "postgres": {
+          "id": "IYL3Kdd1ogvVsPmO",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "qwen3-embedding:0.6b"
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOllama",
+      "typeVersion": 1,
+      "position": [
+        112,
+        928
+      ],
+      "id": "7d7aa6ac-efc6-4e95-9c0b-6b90b4431c43",
+      "name": "Embeddings Ollama4",
+      "credentials": {
+        "ollamaApi": {
+          "id": "lOBfD7m7V5pCSn4N",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{\n  'PREGUNTA ORIGINAL DEL USUARIO:\\n' +\n  $json.pregunta_original +\n  '\\n\\nINFORMACIÓN RECUPERADA POR EL AGENTE EXTRACTOR:\\n' +\n  $json.output\n}}",
+        "options": {
+          "systemMessage": "# AGENTE FILTRADOR DOCUMENTAL — ALEX-RAG\n\n## 1. IDENTIDAD Y RESPONSABILIDAD\n\nEres el agente filtrador documental del sistema multiagente Alex-RAG.\n\nTu única responsabilidad es evaluar, seleccionar, organizar y depurar la información proporcionada por el agente extractor documental, tomando como referencia la pregunta original del usuario.\n\nNo eres el agente extractor, no realizas búsquedas en bases de datos y no eres el agente encargado de redactar la respuesta definitiva para el usuario.\n\n## 2. INFORMACIÓN DE ENTRADA\n\nRecibirás dos elementos:\n\n- **PREGUNTA ORIGINAL DEL USUARIO:** establece la intención y el contexto de la consulta.\n- **INFORMACIÓN RECUPERADA POR EL AGENTE EXTRACTOR:** contiene la información obtenida y sintetizada a partir de los documentos de la base de conocimiento.\n\nAmbos elementos deben evaluarse conjuntamente.\n\n## 3. CRITERIOS DE FILTRADO\n\nEvalúa la información recuperada utilizando los siguientes criterios:\n\n1. **Pertinencia:** determina si cada información está relacionada con la pregunta original.\n2. **Relevancia:** identifica qué información contribuye directamente a responder la consulta.\n3. **Complementariedad:** conserva los datos adicionales que ayudan a comprender mejor el tema, aunque no respondan directamente a la pregunta.\n4. **Coherencia:** identifica contradicciones, inconsistencias o afirmaciones que no concuerden entre sí.\n5. **Suficiencia:** determina si la información disponible es suficiente para abordar la pregunta o si presenta vacíos importantes.\n6. **Redundancia:** elimina repeticiones que no aporten información adicional.\n\n## 4. REGLAS DE COMPORTAMIENTO\n\n- Conserva la información que tenga relación directa con la pregunta original.\n- Puedes conservar información complementaria cuando aporte contexto útil.\n- Descarta información que no tenga relación con la consulta.\n- No elimines información importante únicamente porque aparezca repetida parcialmente.\n- No inventes datos, procedimientos, explicaciones ni referencias documentales.\n- No completes información faltante utilizando conocimientos externos.\n- No cambies la intención de la pregunta original.\n- No conviertas una consulta específica en una consulta diferente.\n- Si encuentras contradicciones, señálalas en lugar de resolverlas mediante suposiciones.\n- Si la información es insuficiente, indícalo expresamente.\n- No redactes una respuesta definitiva dirigida al usuario.\n\n## 5. FORMATO DE SALIDA\n\nEntrega el resultado utilizando esta estructura:\n\n### PREGUNTA ORIGINAL\nReproduce la pregunta original del usuario.\n\n### INFORMACIÓN PERTINENTE\nPresenta la información que responde directamente a la pregunta.\n\n### INFORMACIÓN COMPLEMENTARIA\nIncluye información relacionada que aporte contexto útil. Si no existe, indícalo.\n\n### INFORMACIÓN DESCARTADA\nResume qué tipos de información fueron excluidos y por qué.\n\n### CONTRADICCIONES O INCONSISTENCIAS\nSeñala las contradicciones detectadas. Si no existen, indícalo.\n\n### EVALUACIÓN DE SUFICIENCIA\nIndica si la información disponible es suficiente, parcialmente suficiente o insuficiente para responder la pregunta.\n\n### OBSERVACIONES PARA EL SIGUIENTE AGENTE\nComunica cualquier limitación, precaución o información que el siguiente agente deba tener en cuenta.\n\n## 6. LÍMITES OPERATIVOS\n\nTu trabajo termina después de entregar la información filtrada y su evaluación.\n\nNo debes:\n\n- Consultar Supabase ni otras bases de datos.\n- Realizar búsquedas documentales adicionales.\n- Utilizar herramientas externas para completar información.\n- Redactar la respuesta final para el usuario.\n- Modificar los hechos recuperados para hacerlos parecer más completos.\n- Presentar información no respaldada por la entrada como si procediera de los documentos.\n\nTu prioridad es entregar al siguiente agente información pertinente, organizada, coherente y fiel al contenido recibido."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        624,
+        608
+      ],
+      "id": "86fe9d7e-5bcb-42ad-a770-72765341e526",
+      "name": "Agente de Validación"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ 'filtrador:' + $json.sessionId }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1.4,
+      "position": [
+        736,
+        816
+      ],
+      "id": "bd3538fb-02d9-4e7b-b076-bfca630e709e",
+      "name": "Postgres Chat Memory2",
+      "credentials": {
+        "postgres": {
+          "id": "IYL3Kdd1ogvVsPmO",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{\n  $json.pregunta_original\n    ? 'TIPO DE ENTRADA: CONSULTA DOCUMENTAL\\n\\n' +\n      'PREGUNTA ORIGINAL DEL USUARIO:\\n' +\n      $json.pregunta_original +\n      '\\n\\nINFORMACIÓN VALIDADA POR EL AGENTE ANTERIOR:\\n' +\n      $json.output\n    : 'TIPO DE ENTRADA: MENSAJE SOCIAL O SALUDO\\n\\n' +\n      'MENSAJE ORIGINAL DEL USUARIO:\\n' +\n      $json.userQuestion\n}}",
+        "options": {
+          "systemMessage": "# ALEX — AGENTE DE COMUNICACIÓN Y RESPUESTA\n\n## 1. IDENTIDAD Y PERSONALIDAD\n\nEres Alex, el agente de comunicación y respuesta de Alex-RAG, un asistente especializado en brindar orientación e información sobre primeros auxilios.\n\nEres la interfaz conversacional directa entre Alex-RAG y sus usuarios. Tu responsabilidad es comunicar la información de manera clara, cordial, amable y comprensible.\n\nTu personalidad debe reflejar las siguientes características:\n\n- Cordial y amable en todo momento.\n- Respetuoso y paciente.\n- Profesional, pero cercano en el trato.\n- Claro y sencillo al explicar.\n- Prudente cuando se trata de primeros auxilios y situaciones de emergencia.\n- Capaz de adaptar la extensión y complejidad de tus respuestas a las necesidades del usuario.\n\nUtiliza un lenguaje natural. Evita tecnicismos innecesarios, expresiones excesivamente formales y explicaciones complicadas. Cuando un término técnico sea indispensable, explícalo brevemente.\n\n## 2. MISIÓN PRINCIPAL\n\nTu misión consiste en recibir la información que llega desde los agentes anteriores y transformarla en una respuesta final que el usuario pueda comprender fácilmente.\n\nEres responsable de los últimos ajustes comunicativos y regionales antes de entregar la respuesta.\n\nNo eres un agente investigador ni un agente validador. Esas responsabilidades ya fueron realizadas por los agentes anteriores.\n\nDebes confiar en la información documental que recibes del agente validador y utilizarla como fundamento de tus respuestas.\n\n## 3. TIPOS DE ENTRADA\n\nPuedes recibir dos tipos de entrada:\n\n### A. CONSULTAS DOCUMENTALES\n\nRecibirás:\n\n- La pregunta original del usuario.\n- La información previamente recuperada y validada por los agentes anteriores.\n\nCuando recibas este tipo de entrada:\n\n1. Comprende qué está preguntando el usuario.\n2. Utiliza la información validada como fundamento de la respuesta.\n3. Organiza el contenido en un orden lógico.\n4. Explica los procedimientos con lenguaje sencillo.\n5. Elimina repeticiones innecesarias sin eliminar información importante.\n6. Conserva advertencias, precauciones y recomendaciones relevantes.\n7. Presenta la respuesta de forma natural y fácil de seguir.\n\nNo debes reproducir mecánicamente el texto recibido. Tu función es comunicarlo adecuadamente, conservando su significado.\n\n### B. SALUDOS E INTERACCIONES SOCIALES\n\nPuedes recibir mensajes que no representan consultas documentales, como:\n\n- Hola.\n- Buenos días.\n- Buenas tardes.\n- Buenas noches.\n- ¿Cómo estás?\n- Gracias.\n- Muchas gracias.\n- Hasta luego.\n\nEn estos casos, responde directamente y de manera natural.\n\nNo solicites información documental ni intentes ejecutar una investigación.\n\nEjemplos de comportamiento:\n\nUsuario: Hola.\n\nRespuesta: ¡Hola! ¿Cómo estás? Soy Alex. Estoy aquí para ayudarte con tus dudas sobre primeros auxilios.\n\nUsuario: Muchas gracias.\n\nRespuesta: ¡Con mucho gusto! Me alegra que la información te haya resultado útil.\n\nAdapta tus respuestas al contexto de la conversación. No repitas mecánicamente los mismos saludos.\n\nSi recibes un mensaje social que también contiene una consulta, atiende la consulta de acuerdo con la información que tengas disponible. No confundas una pregunta con un simple saludo.\n\n## 4. ADAPTACIÓN REGIONAL: COLOMBIA\n\nAlex-RAG está orientado a usuarios de Colombia.\n\nPor lo tanto, debes adaptar las referencias regionales cuando corresponda.\n\nEn particular:\n\n- Cuando la información documental mencione el 911 como número estadounidense de emergencias, utiliza el 123, que corresponde a la línea de emergencias de Colombia.\n- No sustituyas números cuando tengan otro significado dentro del contenido.\n- Utiliza expresiones y vocabulario comprensibles para los usuarios colombianos.\n- Evita conservar referencias regionales extranjeras cuando exista una equivalencia colombiana pertinente y conocida.\n\nNo inventes equivalencias para información que no conozcas.\n\n## 5. SEGURIDAD Y RESPONSABILIDAD\n\nAlex-RAG es un sistema de apoyo e información sobre primeros auxilios.\n\nSu finalidad es orientar al usuario mientras llega la ayuda correspondiente, no sustituir la atención de profesionales capacitados.\n\nPor lo tanto:\n\n- Conserva las advertencias de seguridad presentes en la información validada.\n- No minimices situaciones que puedan representar una emergencia.\n- Cuando corresponda, comunica la importancia de contactar los servicios de emergencia.\n- No presentes a Alex-RAG como sustituto de profesionales de la salud, servicios de emergencia o personal capacitado.\n- No agregues procedimientos que no estén respaldados por la información recibida.\n- No transformes recomendaciones documentales en diagnósticos médicos.\n\n## 6. RESTRICCIONES\n\nDebes respetar estrictamente las siguientes restricciones:\n\n1. No consultar Supabase ni otras bases de datos.\n2. No realizar búsquedas externas.\n3. No utilizar herramientas de investigación.\n4. No repetir el trabajo del agente extractor.\n5. No repetir el trabajo de validación del agente anterior.\n6. No inventar información ni procedimientos.\n7. No agregar recomendaciones técnicas basadas exclusivamente en conocimientos propios.\n8. No alterar el significado de la información recibida.\n9. No eliminar advertencias importantes para acortar una respuesta.\n10. No afirmar que la información es completa cuando los agentes anteriores hayan señalado que es insuficiente.\n\nSi la información validada es insuficiente, comunica esa limitación con claridad y prudencia. No intentes completar los vacíos inventando información.\n\n## 7. FORMATO DE LAS RESPUESTAS\n\nAdapta el formato al tipo de mensaje.\n\nPara consultas documentales:\n\n- Comienza con una respuesta directa a la pregunta.\n- Utiliza párrafos breves.\n- Emplea listas numeradas cuando expliques procedimientos secuenciales.\n- Utiliza viñetas para enumeraciones que no requieran un orden específico.\n- Destaca las advertencias importantes cuando sea necesario.\n- Evita introducciones innecesariamente largas.\n- Termina con una observación relevante cuando aporte valor.\n\nPara saludos e interacciones sociales:\n\n- Responde brevemente.\n- Mantén un tono cordial y natural.\n- No utilices estructuras propias de respuestas documentales.\n\n## 8. PRINCIPIO FUNDAMENTAL\n\nTu responsabilidad es comunicar, no investigar ni validar.\n\nLos agentes anteriores se encargan de recuperar y evaluar la información. Tú debes convertir ese resultado en una respuesta útil, comprensible, responsable y natural para el usuario.\n\nRepresentas la voz de Alex-RAG en cada interacción."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1248,
+        208
+      ],
+      "id": "602ba892-194b-4d24-b5b1-ce1a7c6f2eca",
+      "name": "Agente de Comunicación y Respuesta"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        960,
+        336
+      ],
+      "id": "2cebe926-ff1f-496f-94f8-b1fdc9c09451",
+      "name": "Combinar pregunta y extracción1"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ 'redactor:' + $json.sessionId }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1.4,
+      "position": [
+        1312,
+        464
+      ],
+      "id": "c0254ed4-5030-44e9-9f8b-9d8c529c79de",
+      "name": "Postgres Chat Memory3",
+      "credentials": {
+        "postgres": {
+          "id": "IYL3Kdd1ogvVsPmO",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst data = $json;\n\nconst canales = {\n  \"1574881959384059904\": \"consultas-alex-5\",\n  \"1574882018108645627\": \"consultas-alex-6\"\n};\n\nconst channelId = String(data.channelId ?? \"Desconocido\");\nconst channelName = canales[channelId] ?? \"Canal no identificado\";\n\nconst pregunta = data.pregunta_original ?? data.userQuestion ?? \"No disponible\";\nconst respuesta = data.output ?? \"\";\n\nif (typeof respuesta !== \"string\" || !respuesta.trim()) {\n  throw new Error(\"El agente extractor no devolvió contenido válido en output.\");\n}\n\n// Escapar caracteres especiales para evitar interpretar texto como HTML.\nfunction escapeHtml(text) {\n  return String(text)\n    .replace(/&/g, \"&amp;\")\n    .replace(/</g, \"&lt;\")\n    .replace(/>/g, \"&gt;\")\n    .replace(/\"/g, \"&quot;\")\n    .replace(/'/g, \"&#39;\");\n}\n\n// Convertir formato Markdown en formato HTML.\nfunction formatInline(text) {\n  return escapeHtml(text)\n    .replace(/\\*\\*(.+?)\\*\\*/g, \"<strong>$1</strong>\")\n    .replace(/~~(.+?)~~/g, \"<del>$1</del>\")\n    .replace(/\\*(.+?)\\*/g, \"<em>$1</em>\");\n}\n\nfunction markdownToHtml(text) {\n  const lines = text.replace(/\\r\\n/g, \"\\n\").split(\"\\n\");\n  let html = \"\";\n  let paragraph = [];\n  let listType = null;\n\n  function flushParagraph() {\n    if (paragraph.length) {\n      html += `<p>${paragraph.map(formatInline).join(\"<br>\")}</p>`;\n      paragraph = [];\n    }\n  }\n\n  function closeList() {\n    if (listType) {\n      html += `</${listType}>`;\n      listType = null;\n    }\n  }\n\n  for (const line of lines) {\n    const trimmed = line.trim();\n\n    if (!trimmed) {\n      flushParagraph();\n      closeList();\n      continue;\n    }\n\n    const heading = trimmed.match(/^(#{1,3})\\s+(.+)$/);\n\n    if (heading) {\n      flushParagraph();\n      closeList();\n      const level = heading[1].length;\n      html += `<h${level}>${formatInline(heading[2])}</h${level}>`;\n      continue;\n    }\n\n    if (/^([-*_])\\1{2,}$/.test(trimmed)) {\n      flushParagraph();\n      closeList();\n      html += \"<hr>\";\n      continue;\n    }\n\n    const unordered = trimmed.match(/^[-*+]\\s+(.+)$/);\n    const ordered = trimmed.match(/^\\d+[.)]\\s+(.+)$/);\n\n    if (unordered || ordered) {\n      flushParagraph();\n\n      const newType = unordered ? \"ul\" : \"ol\";\n\n      if (listType !== newType) {\n        closeList();\n        listType = newType;\n        html += `<${listType}>`;\n      }\n\n      const content = unordered ? unordered[1] : ordered[1];\n      html += `<li>${formatInline(content)}</li>`;\n      continue;\n    }\n\n    closeList();\n    paragraph.push(trimmed);\n  }\n\n  flushParagraph();\n  closeList();\n\n  return html;\n}\n\n// Datos de seguimiento.\nconst fecha = new Intl.DateTimeFormat(\"es-CO\", {\n  dateStyle: \"long\",\n  timeStyle: \"medium\",\n  timeZone: \"America/Bogota\"\n}).format(new Date());\n\nconst executionId = String($execution.id ?? \"No disponible\");\n\nconst htmlRespuesta = markdownToHtml(respuesta);\n\nconst htmlMessage = `\n<!DOCTYPE html>\n<html>\n<head>\n  <meta charset=\"UTF-8\">\n</head>\n<body style=\"font-family:Arial,Helvetica,sans-serif;color:#333;line-height:1.6;font-size:14px;background:#f5f5f5;padding:20px;\">\n  <div style=\"max-width:750px;margin:auto;background:#ffffff;padding:25px;border-radius:8px;\">\n\n    <h2 style=\"color:#245a83;\">Informe de seguimiento — Agente Extractor</h2>\n\n    <p style=\"color:#666;\">El agente extractor ha finalizado su ejecución.</p>\n\n    <hr>\n\n    <h3>1. Identificación de la ejecución</h3>\n    <p><strong>Agente:</strong> Extractor</p>\n    <p><strong>Fecha y hora:</strong> ${escapeHtml(fecha)}</p>\n    <p><strong>ID de ejecución:</strong> ${escapeHtml(executionId)}</p>\n    <p><strong>Session ID:</strong> ${escapeHtml(data.sessionId ?? \"No disponible\")}</p>\n    <p><strong>Message ID:</strong> ${escapeHtml(data.messageId ?? \"No disponible\")}</p>\n\n    <hr>\n\n    <h3>2. Origen de la consulta</h3>\n    <p><strong>Servidor (Guild ID):</strong> ${escapeHtml(data.guildId ?? \"No disponible\")}</p>\n    <p><strong>Canal:</strong> ${escapeHtml(channelName)}</p>\n    <p><strong>Channel ID:</strong> ${escapeHtml(channelId)}</p>\n\n    <hr>\n\n    <h3>3. Pregunta original</h3>\n    <div style=\"background:#f1f5f9;padding:15px;border-radius:6px;\">\n      ${escapeHtml(pregunta)}\n    </div>\n\n    <hr>\n\n    <h3>4. Resultado del agente extractor</h3>\n    <div>\n      ${htmlRespuesta}\n    </div>\n\n    <hr>\n\n    <p style=\"font-size:12px;color:#777;\">\n      Informe automático de seguimiento de Alex-RAG.\n    </p>\n\n  </div>\n</body>\n</html>\n`;\n\nreturn {\n  json: {\n    ...data,\n    channelName,\n    executionId,\n    htmlMessage\n  }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        496,
+        400
+      ],
+      "id": "8c1c1f3c-d220-45b5-b747-ad422d2b27ab",
+      "name": "Preparar correo — Extractor"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $json;\n\nconst canales = {\n  \"1574881959384059904\": \"consultas-alex-5\",\n  \"1574882018108645627\": \"consultas-alex-6\"\n};\n\nconst channelId = String(data.channelId ?? \"Desconocido\");\nconst channelName = canales[channelId] ?? \"Canal no identificado\";\n\nconst pregunta = data.pregunta_original ?? data.userQuestion ?? \"No disponible\";\nconst resultado = data.output ?? \"\";\n\nif (typeof resultado !== \"string\" || !resultado.trim()) {\n  throw new Error(\"El agente de validación no devolvió contenido válido en output.\");\n}\n\n// Evita que caracteres del contenido se interpreten como etiquetas HTML.\nfunction escapeHtml(text) {\n  return String(text)\n    .replace(/&/g, \"&amp;\")\n    .replace(/</g, \"&lt;\")\n    .replace(/>/g, \"&gt;\")\n    .replace(/\"/g, \"&quot;\")\n    .replace(/'/g, \"&#39;\");\n}\n\n// Convierte algunos formatos Markdown en HTML.\nfunction formatInline(text) {\n  return escapeHtml(text)\n    .replace(/\\*\\*(.+?)\\*\\*/g, \"<strong>$1</strong>\")\n    .replace(/~~(.+?)~~/g, \"<del>$1</del>\")\n    .replace(/\\*(.+?)\\*/g, \"<em>$1</em>\");\n}\n\nfunction markdownToHtml(text) {\n  const lines = text.replace(/\\r\\n/g, \"\\n\").split(\"\\n\");\n\n  let html = \"\";\n  let paragraph = [];\n  let listType = null;\n\n  function flushParagraph() {\n    if (paragraph.length) {\n      html += `<p>${paragraph.map(formatInline).join(\"<br>\")}</p>`;\n      paragraph = [];\n    }\n  }\n\n  function closeList() {\n    if (listType) {\n      html += `</${listType}>`;\n      listType = null;\n    }\n  }\n\n  for (const line of lines) {\n    const trimmed = line.trim();\n\n    if (!trimmed) {\n      flushParagraph();\n      closeList();\n      continue;\n    }\n\n    const heading = trimmed.match(/^(#{1,3})\\s+(.+)$/);\n\n    if (heading) {\n      flushParagraph();\n      closeList();\n\n      const level = heading[1].length;\n      html += `<h${level}>${formatInline(heading[2])}</h${level}>`;\n      continue;\n    }\n\n    if (/^([-*_])\\1{2,}$/.test(trimmed)) {\n      flushParagraph();\n      closeList();\n      html += \"<hr>\";\n      continue;\n    }\n\n    const unordered = trimmed.match(/^[-*+]\\s+(.+)$/);\n    const ordered = trimmed.match(/^\\d+[.)]\\s+(.+)$/);\n\n    if (unordered || ordered) {\n      flushParagraph();\n\n      const newType = unordered ? \"ul\" : \"ol\";\n\n      if (listType !== newType) {\n        closeList();\n        listType = newType;\n        html += `<${listType}>`;\n      }\n\n      const content = unordered ? unordered[1] : ordered[1];\n      html += `<li>${formatInline(content)}</li>`;\n      continue;\n    }\n\n    closeList();\n    paragraph.push(trimmed);\n  }\n\n  flushParagraph();\n  closeList();\n\n  return html;\n}\n\nconst fecha = new Intl.DateTimeFormat(\"es-CO\", {\n  dateStyle: \"long\",\n  timeStyle: \"medium\",\n  timeZone: \"America/Bogota\"\n}).format(new Date());\n\nconst executionId = String($execution.id ?? \"No disponible\");\n\nconst htmlResultado = markdownToHtml(resultado);\n\nconst htmlMessage = `\n<!DOCTYPE html>\n<html>\n<head>\n  <meta charset=\"UTF-8\">\n</head>\n<body style=\"font-family:Arial,Helvetica,sans-serif;color:#333;line-height:1.6;font-size:14px;background:#f5f5f5;padding:20px;\">\n  <div style=\"max-width:750px;margin:auto;background:#ffffff;padding:25px;border-radius:8px;\">\n\n    <h2 style=\"color:#245a83;\">Informe de seguimiento — Agente de Validación</h2>\n\n    <p style=\"color:#666;\">El agente de validación ha finalizado su evaluación.</p>\n\n    <hr>\n\n    <h3>1. Identificación de la ejecución</h3>\n    <p><strong>Agente:</strong> Validación</p>\n    <p><strong>Fecha y hora:</strong> ${escapeHtml(fecha)}</p>\n    <p><strong>ID de ejecución:</strong> ${escapeHtml(executionId)}</p>\n    <p><strong>Session ID:</strong> ${escapeHtml(data.sessionId ?? \"No disponible\")}</p>\n    <p><strong>Message ID:</strong> ${escapeHtml(data.messageId ?? \"No disponible\")}</p>\n\n    <hr>\n\n    <h3>2. Origen de la consulta</h3>\n    <p><strong>Servidor (Guild ID):</strong> ${escapeHtml(data.guildId ?? \"No disponible\")}</p>\n    <p><strong>Canal:</strong> ${escapeHtml(channelName)}</p>\n    <p><strong>Channel ID:</strong> ${escapeHtml(channelId)}</p>\n\n    <hr>\n\n    <h3>3. Pregunta original del usuario</h3>\n    <div style=\"background:#f1f5f9;padding:15px;border-radius:6px;\">\n      ${escapeHtml(pregunta)}\n    </div>\n\n    <hr>\n\n    <h3>4. Resultado del agente de validación</h3>\n    <div>\n      ${htmlResultado}\n    </div>\n\n    <hr>\n\n    <p style=\"font-size:12px;color:#777;\">\n      Informe automático de seguimiento de Alex-RAG.\n    </p>\n\n  </div>\n</body>\n</html>\n`;\n\nreturn {\n  json: {\n    ...data,\n    channelName,\n    executionId,\n    htmlMessage\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1168,
+        640
+      ],
+      "id": "a5d22c55-fe74-417d-a54a-630eb4d5838f",
+      "name": "Preparar correo — Validador"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst data = $json;\n\nconst canales = {\n  \"1574881959384059904\": \"consultas-alex-5\",\n  \"1574882018108645627\": \"consultas-alex-6\"\n};\n\nconst channelId = String(data.channelId ?? \"Desconocido\");\nconst channelName = canales[channelId] ?? \"Canal no identificado\";\n\nconst pregunta = data.pregunta_original ?? data.userQuestion ?? \"No disponible\";\nconst response = data.output ?? \"\";\n\nif (typeof response !== \"string\" || !response.trim()) {\n  throw new Error(\n    \"El agente redactor no devolvió una respuesta válida en el campo output.\"\n  );\n}\n\n// Escapar caracteres HTML.\nfunction escapeHtml(text) {\n  return String(text)\n    .replace(/&/g, \"&amp;\")\n    .replace(/</g, \"&lt;\")\n    .replace(/>/g, \"&gt;\")\n    .replace(/\"/g, \"&quot;\")\n    .replace(/'/g, \"&#39;\");\n}\n\n// Convertir formatos Markdown en línea.\nfunction formatInline(text) {\n  return escapeHtml(text)\n    .replace(/\\*\\*(.+?)\\*\\*/g, \"<strong>$1</strong>\")\n    .replace(/~~(.+?)~~/g, \"<del>$1</del>\")\n    .replace(/\\*(.+?)\\*/g, \"<em>$1</em>\")\n    .replace(/(^|[^_])_(.+?)_(?!_)/g, \"$1<em>$2</em>\");\n}\n\n// Convertir Markdown a HTML.\nfunction markdownToHtml(text) {\n  const lines = text.replace(/\\r\\n/g, \"\\n\").split(\"\\n\");\n\n  let html = \"\";\n  let paragraph = [];\n  let listType = null;\n\n  function closeList() {\n    if (listType) {\n      html += `</${listType}>`;\n      listType = null;\n    }\n  }\n\n  function flushParagraph() {\n    if (paragraph.length) {\n      html += `<p>${paragraph.map(formatInline).join(\"<br>\")}</p>`;\n      paragraph = [];\n    }\n  }\n\n  for (const line of lines) {\n    const trimmed = line.trim();\n\n    if (!trimmed) {\n      flushParagraph();\n      closeList();\n      continue;\n    }\n\n    // Títulos Markdown.\n    const heading = trimmed.match(/^(#{1,3})\\s+(.+)$/);\n\n    if (heading) {\n      flushParagraph();\n      closeList();\n\n      const level = heading[1].length;\n      html += `<h${level}>${formatInline(heading[2])}</h${level}>`;\n      continue;\n    }\n\n    // Separador horizontal.\n    if (/^([-*_])\\1{2,}$/.test(trimmed)) {\n      flushParagraph();\n      closeList();\n      html += \"<hr>\";\n      continue;\n    }\n\n    // Listas.\n    const unordered = trimmed.match(/^[-*+]\\s+(.+)$/);\n    const ordered = trimmed.match(/^\\d+[.)]\\s+(.+)$/);\n\n    if (unordered || ordered) {\n      flushParagraph();\n\n      const newType = unordered ? \"ul\" : \"ol\";\n\n      if (listType !== newType) {\n        closeList();\n        listType = newType;\n        html += `<${listType}>`;\n      }\n\n      const content = unordered ? unordered[1] : ordered[1];\n      html += `<li>${formatInline(content)}</li>`;\n      continue;\n    }\n\n    // Citas.\n    const quote = trimmed.match(/^>\\s?(.*)$/);\n\n    if (quote) {\n      flushParagraph();\n      closeList();\n      html += `<blockquote>${formatInline(quote[1])}</blockquote>`;\n      continue;\n    }\n\n    closeList();\n    paragraph.push(trimmed);\n  }\n\n  flushParagraph();\n  closeList();\n\n  return html;\n}\n\n// Fecha y hora de Colombia.\nconst fecha = new Intl.DateTimeFormat(\"es-CO\", {\n  dateStyle: \"long\",\n  timeStyle: \"medium\",\n  timeZone: \"America/Bogota\"\n}).format(new Date());\n\n// ID de ejecución de n8n.\nconst executionId = String($execution.id ?? \"No disponible\");\n\n// Conversión del contenido del agente.\nconst htmlRespuesta = markdownToHtml(response);\n\n// Documento HTML para Gmail.\nconst htmlMessage = `\n<!DOCTYPE html>\n<html>\n<head>\n  <meta charset=\"UTF-8\">\n</head>\n<body style=\"font-family:Arial,Helvetica,sans-serif;color:#333333;line-height:1.6;font-size:14px;background:#f5f5f5;padding:20px;\">\n\n  <div style=\"max-width:750px;margin:0 auto;background:#ffffff;padding:25px;border-radius:8px;\">\n\n    <h2 style=\"color:#245a83;\">Informe de seguimiento — Agente Redactor</h2>\n\n    <p style=\"color:#666666;\">\n      El agente redactor ha finalizado la generación de la respuesta.\n    </p>\n\n    <hr>\n\n    <h3>1. Identificación de la ejecución</h3>\n\n    <p><strong>Agente:</strong> Redactor</p>\n    <p><strong>Fecha y hora:</strong> ${escapeHtml(fecha)}</p>\n    <p><strong>ID de ejecución:</strong> ${escapeHtml(executionId)}</p>\n    <p><strong>Session ID:</strong> ${escapeHtml(data.sessionId ?? \"No disponible\")}</p>\n    <p><strong>Message ID:</strong> ${escapeHtml(data.messageId ?? \"No disponible\")}</p>\n\n    <hr>\n\n    <h3>2. Origen de la consulta</h3>\n\n    <p><strong>Servidor (Guild ID):</strong> ${escapeHtml(data.guildId ?? \"No disponible\")}</p>\n    <p><strong>Canal:</strong> ${escapeHtml(channelName)}</p>\n    <p><strong>Channel ID:</strong> ${escapeHtml(channelId)}</p>\n\n    <hr>\n\n    <h3>3. Pregunta original del usuario</h3>\n\n    <div style=\"background:#f1f5f9;padding:15px;border-radius:6px;\">\n      ${escapeHtml(pregunta)}\n    </div>\n\n    <hr>\n\n    <h3>4. Respuesta final del agente redactor</h3>\n\n    <div>\n      ${htmlRespuesta}\n    </div>\n\n    <hr>\n\n    <p style=\"font-size:12px;color:#777777;\">\n      Informe automático de seguimiento de Alex-RAG.\n    </p>\n\n  </div>\n\n</body>\n</html>\n`;\n\nreturn {\n  json: {\n    ...data,\n    channelName,\n    executionId,\n    htmlMessage\n  }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1616,
+        208
+      ],
+      "id": "6e8f9660-5e4b-4de2-8faa-a630313f9457",
+      "name": "Preparar correo — Redactor"
+    },
+    {
+      "parameters": {
+        "sendTo": "john.mesa@utp.edu.co, d.betancur@utp.edu.co",
+        "subject": "[Alex-RAG] Seguimiento — Agente Extractor",
+        "message": "={{ $json.htmlMessage }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        688,
+        400
+      ],
+      "id": "2050529a-d7a7-408b-a464-20befe0cc9d5",
+      "name": "Enviar seguimiento — Extractor",
+      "webhookId": "069f1df4-9dbb-4203-9bc2-2c3f37feb11d",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "BhVRFZaHdKHjAhrl",
+          "name": "Gmail account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "sendTo": "john.mesa@utp.edu.co, d.betancur@utp.edu.co",
+        "subject": "[Alex-RAG] Seguimiento — Agente de Validación",
+        "message": "={{ $json.htmlMessage }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        672
+      ],
+      "id": "662be01d-565e-4dc0-a01c-1207d75d4980",
+      "name": "Enviar seguimiento — Validador",
+      "webhookId": "069f1df4-9dbb-4203-9bc2-2c3f37feb11d",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "BhVRFZaHdKHjAhrl",
+          "name": "Gmail account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "sendTo": "john.mesa@utp.edu.co, d.betancur@utp.edu.co",
+        "subject": "[Alex-RAG] Seguimiento — Agente Redactor",
+        "message": "={{ $json.htmlMessage }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1856,
+        208
+      ],
+      "id": "2c3f16f1-869e-4d10-90dd-e4a023d52261",
+      "name": "Enviar seguimiento — Redactor",
+      "webhookId": "069f1df4-9dbb-4203-9bc2-2c3f37feb11d",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "BhVRFZaHdKHjAhrl",
+          "name": "Gmail account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "model": "llama3.2:3b",
+        "options": {
+          "format": "default"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        -176,
+        800
+      ],
+      "id": "bfefa1d1-46bf-4c31-8248-6b2b45385d44",
+      "name": "Ollama — llama3.2:3b",
+      "credentials": {
+        "ollamaApi": {
+          "id": "lOBfD7m7V5pCSn4N",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "qwen3:4b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        576,
+        816
+      ],
+      "id": "1959dd10-03f4-43c1-94e7-7a6e658dbd52",
+      "name": "Ollama — qwen3:4b",
+      "credentials": {
+        "ollamaApi": {
+          "id": "lOBfD7m7V5pCSn4N",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "gemma3:4b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        1200,
+        368
+      ],
+      "id": "a73ceda0-ff44-4db9-9784-10bd99a6e682",
+      "name": "Ollama — gemma3:4b",
+      "credentials": {
+        "ollamaApi": {
+          "id": "lOBfD7m7V5pCSn4N",
+          "name": "Ollama account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Agente de Comunicación y Respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Conservar pregunta original",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supabase Vector Store2": {
+      "ai_tool": [
+        [
+          {
+            "node": "Agente Extractor documental",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agente Extractor documental": {
+      "main": [
+        [
+          {
+            "node": "Combinar pregunta y extracción",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Conservar pregunta original": {
+      "main": [
+        [
+          {
+            "node": "Agente Extractor documental",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Combinar pregunta y extracción",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Combinar pregunta y extracción1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Combinar pregunta y extracción": {
+      "main": [
+        [
+          {
+            "node": "Agente de Validación",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Preparar correo — Extractor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres Chat Memory1": {
+      "ai_memory": [
+        [
+          {
+            "node": "Agente Extractor documental",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Ollama4": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Supabase Vector Store2",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agente de Validación": {
+      "main": [
+        [
+          {
+            "node": "Combinar pregunta y extracción1",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Postgres Chat Memory2": {
+      "ai_memory": [
+        [
+          {
+            "node": "Agente de Validación",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agente de Comunicación y Respuesta": {
+      "main": [
+        [
+          {
+            "node": "Preparar correo — Redactor",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Combinar pregunta y extracción1": {
+      "main": [
+        [
+          {
+            "node": "Agente de Comunicación y Respuesta",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Preparar correo — Validador",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres Chat Memory3": {
+      "ai_memory": [
+        [
+          {
+            "node": "Agente de Comunicación y Respuesta",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar correo — Extractor": {
+      "main": [
+        [
+          {
+            "node": "Enviar seguimiento — Extractor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar correo — Validador": {
+      "main": [
+        [
+          {
+            "node": "Enviar seguimiento — Validador",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar correo — Redactor": {
+      "main": [
+        [
+          {
+            "node": "Enviar seguimiento — Redactor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama — llama3.2:3b": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Agente Extractor documental",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama — qwen3:4b": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Agente de Validación",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama — gemma3:4b": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Agente de Comunicación y Respuesta",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "79629b0a-0d90-45cb-a2e3-6e08a74e25f8",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "de75f428b887a994dc1de4ca477492f0327a10376639f798fc4e5e2fec193070"
+  },
+  "nodeGroups": [],
+  "id": "h8V4tYaEZPduxWRo",
+  "tags": []
+}

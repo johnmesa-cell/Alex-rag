@@ -51,7 +51,7 @@ El servicio `pdf-extractor` es una herramienta auxiliar disponible en el reposit
 
 ## Estado del proyecto
 
-La etapa principal de desarrollo está cerrada. El trabajo actual se centra en documentar, probar y evaluar la implementación. No se publican resultados de evaluación en este repositorio; la metodología y los resultados deben mantenerse separados, y estos últimos requieren pruebas realizadas.
+La etapa principal de desarrollo está cerrada. El trabajo actual se centra en documentar, probar y preparar la evaluación de la implementación. La evaluación formal y sus resultados siguen pendientes; este repositorio no publica resultados de evaluación.
 
 Alex-RAG ofrece orientación informativa y no sustituye la valoración ni las indicaciones de personal sanitario. La calidad de la recuperación y de las respuestas depende de los documentos disponibles, la configuración de los workflows y los modelos utilizados.
 
@@ -66,6 +66,6 @@ Consulta el [índice de documentación](docs/README.md) para navegar por toda la
 - [Modelos Ollama](docs/ai/ollama-models.md)
 - [Integración con Discord](docs/integrations/discord-bot.md)
 - [Guía de despliegue](docs/deployment/deployment-guide.md)
-- [Metodología de evaluación](docs/evaluation/methodology.md)
+- [Documentación de workflows de n8n](docs/workflows/README.md)
 - [Servicio auxiliar de extracción PDF](pdf-extractor/README.md)
 

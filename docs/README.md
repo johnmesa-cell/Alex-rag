@@ -11,7 +11,7 @@ Esta carpeta reúne la documentación técnica de la implementación actual, org
 - [Modelos Ollama](ai/ollama-models.md)
 - [Bot de Discord](integrations/discord-bot.md)
 - [Guía de despliegue y mantenimiento](deployment/deployment-guide.md)
-- [Metodología de evaluación](evaluation/methodology.md)
+- [Workflows de n8n](workflows/README.md)
 - [Servicio auxiliar de extracción PDF](../pdf-extractor/README.md)
 
 ## Convenciones
@@ -22,5 +22,5 @@ Esta carpeta reúne la documentación técnica de la implementación actual, org
 - **Auxiliar u opcional**: está disponible como herramienta o servicio, pero no forma parte del flujo documental activo salvo que se indique expresamente.
 - Los secretos deben permanecer fuera de los documentos y del control de versiones.
 
-La documentación distingue la metodología de evaluación de sus resultados. No se deben afirmar métricas ni resultados hasta que se hayan ejecutado y registrado las pruebas correspondientes.
+La evaluación formal es una actividad pendiente; no se deben afirmar métricas ni resultados hasta que se hayan ejecutado y registrado las pruebas correspondientes.
 
