@@ -10,6 +10,7 @@ La infraestructura se declara en [`../../docker-compose.yml`](../../docker-compo
 | `ollama` | `alex-ollama` | `ollama/ollama:latest` | Sin puertos publicados | Ejecución local de modelos con perfil `ia`. |
 | `qdrant` | `alex-qdrant` | `qdrant/qdrant:latest` | Sin puertos publicados | Base de datos vectorial opcional con perfil `ia`. |
 | `discord-bot` | `alex-discord-bot` | Construida desde `bot-discord/Dockerfile` | Sin puertos publicados | Puente entre Discord y los webhooks de n8n. |
+| `pdf-extractor` | `alex-pdf-extractor` | Construida desde `pdf-extractor/Dockerfile` | Sin puertos publicados | Extracción temporal de PDF con Poppler, accesible desde `ia-net`. |
 
 Todos los servicios tienen `restart: unless-stopped`.
 
@@ -18,6 +19,8 @@ Todos los servicios tienen `restart: unless-stopped`.
 - `n8n_data`: persistencia de n8n en `/home/node/.n8n`.
 - `ollama_data`: modelos y datos de Ollama en `/root/.ollama`.
 - `qdrant_data`: almacenamiento de Qdrant en `/qdrant/storage`.
+
+El servicio `pdf-extractor` no monta volúmenes persistentes; usa `/tmp` efímero y límites de 512 MB de memoria y 1 CPU. Consulta [su guía](../../pdf-extractor/README.md) para probar la API y configurarla desde n8n.
 
 ## Perfiles
 

@@ -65,6 +65,20 @@ services:
       - web-net
       - ia-net
 
+  pdf-extractor:
+    build: ./pdf-extractor
+    container_name: alex-pdf-extractor
+    restart: unless-stopped
+    environment:
+      PDF_MAX_UPLOAD_SIZE_MB: ${PDF_MAX_UPLOAD_SIZE_MB:-50}
+    mem_limit: 512m
+    cpus: 1.0
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=256m
+    networks:
+      - ia-net
+
 volumes:
   n8n_data:
   ollama_data:
