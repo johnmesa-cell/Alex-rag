@@ -1,33 +1,30 @@
 # Modelos Ollama
 
-Alex-rag utiliza Ollama para ejecutar localmente los modelos indicados por la configuración vigente del proyecto.
+Alex-RAG utiliza Ollama para ejecutar localmente los modelos de lenguaje y embeddings. La asignación actual que se documenta en esta página fue confirmada por el responsable del proyecto; los workflows de n8n que permitirían contrastarla no están exportados en el repositorio.
 
-## Inventario confirmado
+## Asignación actual
 
-| Modelo | Tipo | Uso |
-|---|---|---|
-| `llama3.2:3b` | Modelo generativo | Generación de texto dentro de la configuración general de Ollama. |
-| `qwen2.5:3b` | Modelo generativo | Generación de texto dentro de la configuración general de Ollama. |
-| `qwen3-embedding:0.6b` | Modelo de embeddings | Generación de representaciones vectoriales a partir de texto. |
+| Modelo | Tipo | Agente o función | Responsabilidad |
+|---|---|---|---|
+| `llama3.2:3b` | Generativo | Extractor | Orienta la recuperación con la pregunta del usuario y sintetiza la información documental recuperada. |
+| `qwen3:4b` | Generativo | Validador documental | Evalúa pertinencia y suficiencia, identifica información complementaria, irrelevante o contradictoria, y prepara observaciones para el redactor. No redacta la respuesta final. |
+| `gemma3:4b` | Generativo | Redactor | Construye una respuesta natural, clara y coherente a partir de la información validada; también atiende mensajes sociales sin activar investigación documental. |
+| `qwen3-embedding:0.6b` | Embeddings | Recuperación documental | Genera representaciones vectoriales utilizadas por el sistema de recuperación documental. |
 
-No se debe ampliar este inventario con modelos históricos o modelos usados únicamente en experimentos sin confirmar su instalación en la infraestructura actual.
+Esta tabla describe la asignación vigente indicada por el responsable, no una instalación verificada desde los archivos versionados. `qwen2.5:3b`, incluido en versiones previas de esta documentación, no forma parte de la asignación actual confirmada.
 
-## Modelos generativos
+## Uso en la arquitectura
 
-Los modelos generativos reciben contexto y producen texto. `llama3.2:3b` y `qwen2.5:3b` se consideran modelos generativos, pero la documentación disponible no permite asignarles responsabilidades adicionales ni distinguir cuál procesa una etapa concreta.
+n8n coordina las llamadas a Ollama de acuerdo con el workflow ejecutado:
 
-La asignación exacta de modelos a nodos y prompts pertenece a los workflows y no se documenta internamente hasta estabilizar su configuración.
+- En las consultas documentales, el extractor usa la pregunta para orientar la recuperación y sintetiza la información obtenida; el validador aporta la evaluación y las observaciones; el redactor prepara la respuesta para Discord.
+- En la ruta social, el redactor responde sin activar innecesariamente la investigación documental.
+- El modelo de embeddings se utiliza para la recuperación vectorial asociada a la base documental en Supabase.
 
-## Modelo de embeddings
+Los detalles de invocación, prompts y parámetros pertenecen a los workflows de n8n. Consulta la [arquitectura general](../architecture/overview.md) para el flujo lógico y las limitaciones de verificación.
 
-`qwen3-embedding:0.6b` transforma texto en representaciones vectoriales para posibilitar la recuperación semántica. n8n utiliza el modelo según los workflows configurados.
+## Disponibilidad y parámetros no documentados
 
-## Relación con n8n
+Docker Compose define un servicio Ollama con persistencia de datos y límites de recursos, pero no declara ahí las etiquetas de los modelos ni un proceso de descarga automática. La disponibilidad de cada modelo depende del estado del servicio y de la instalación en el entorno de despliegue.
 
-n8n actúa como orquestador. Puede llamar a Ollama para:
-
-- producir embeddings;
-- ejecutar modelos generativos;
-- preparar la respuesta que finalmente recibe el bot de Discord.
-
-No se han verificado en el repositorio dimensiones vectoriales, cuantización, ventana de contexto ni parámetros internos adicionales. Estos valores no deben inferirse o inventarse.
+El repositorio no permite verificar cuantización, dimensiones de embeddings, ventana de contexto, parámetros de generación, versiones exactas ni resultados comparativos. No se asignan valores a esos parámetros ni se presentan modelos de pruebas históricas como responsables del flujo actual.

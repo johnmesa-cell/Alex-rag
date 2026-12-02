@@ -9,6 +9,9 @@ Esta guía incluye únicamente operaciones comprobables mediante los archivos ac
 - Acceso a Nginx si se usa el proxy inverso incluido.
 - Bot registrado en Discord con permisos e intent configurados.
 - Servicio de n8n disponible y Ollama iniciado cuando los workflows que se vayan a utilizar lo requieran.
+- Acceso a Supabase y a PostgreSQL Chat Memory según las conexiones configuradas en n8n.
+
+Supabase y PostgreSQL Chat Memory forman parte de la arquitectura funcional confirmada por el responsable, pero no se provisionan en el Compose del repositorio. Sus endpoints, credenciales y requisitos de red deben verificarse en el entorno de despliegue.
 
 ## Preparación
 
@@ -25,25 +28,29 @@ cp .env.example .env
 
 ## Inicio de servicios según perfiles
 
-`n8n` y `discord-bot` no tienen perfil asignado, por lo que pueden iniciarse directamente:
+`n8n`, `discord-bot` y `pdf-extractor` no tienen perfil asignado. Al indicar servicios explícitos, se inician los servicios solicitados y sus dependencias:
 
 ```bash
 docker compose up -d n8n discord-bot
 ```
 
-Para iniciar Ollama junto con n8n y Discord, sin iniciar Qdrant innecesariamente:
+Este comando no inicia `pdf-extractor`, porque no se incluyó entre los servicios solicitados. El extractor es una herramienta auxiliar y no forma parte del workflow documental activo.
+
+Para iniciar Ollama junto con n8n y Discord, sin iniciar Qdrant ni el extractor:
 
 ```bash
 docker compose --profile ia up -d n8n ollama discord-bot
 ```
 
-`ollama` y `qdrant` pertenecen al perfil `ia`. Para iniciar todos los servicios, incluidos Ollama y Qdrant:
+`ollama` y `qdrant` pertenecen al perfil `ia`. Para iniciar todos los servicios del archivo Compose, incluidos Ollama, Qdrant y el extractor auxiliar:
 
 ```bash
 docker compose --profile ia up -d
 ```
 
-La segunda opción inicia solamente los servicios indicados y activa el perfil necesario para Ollama. No inicia Qdrant. La tercera opción activa el perfil `ia` y puede iniciar tanto Ollama como Qdrant; no se presenta Qdrant como obligatorio para la configuración RAG actual.
+Un `docker compose up -d` sin una lista de servicios inicia los servicios sin perfil, incluido `pdf-extractor`, pero no inicia Ollama ni Qdrant. Qdrant no se considera necesario para la recuperación documental activa, que usa Supabase según el estado confirmado por el responsable del proyecto.
+
+Selecciona los servicios explícitamente si no necesitas iniciar la herramienta de extracción PDF. El extractor no publica puertos en el host; consulta [su guía](../../pdf-extractor/README.md) para el uso de su API desde una red Docker.
 
 ## Bot de Discord
 
@@ -68,6 +75,8 @@ sudo systemctl reload nginx
 
 El bloque actual ofrece HTTP en el puerto 80 y no incluye TLS.
 
+Los archivos del repositorio no permiten confirmar dónde termina TLS en el despliegue real. Compose configura una URL de webhook `https://`, mientras que `.env.example` usa `localhost` y `http`; verifica los valores reales y el proxy antes de exponer n8n.
+
 ## Persistencia
 
 Los volúmenes Docker persisten:
@@ -87,6 +96,8 @@ Las imágenes de n8n, Ollama y Qdrant usan la etiqueta `latest`. Antes de actual
 - valida variables y volúmenes;
 - prueba los workflows vigentes;
 - verifica Discord y Nginx.
+
+La disponibilidad de los modelos asignados y la conectividad de Supabase y PostgreSQL Chat Memory dependen del entorno desplegado; no están verificadas por los archivos Compose.
 
 ## Diagnóstico básico
 

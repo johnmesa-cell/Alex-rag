@@ -1,10 +1,10 @@
-# Alex-rag
+# Alex-RAG
 
 <p align="center">
   <img src="docs/assets/logo-alex-principal.jpeg" alt="Logo de Alex-rag" width="240">
 </p>
 
-Alex-rag es una implementación independiente de un sistema **RAG** (*Retrieval-Augmented Generation*) orientado a consultas médicas e informativas de emergencias. Utiliza n8n para la orquestación, Ollama para la ejecución local de modelos y Discord como interfaz de comunicación.
+Alex-RAG es un sistema **RAG** (*Retrieval-Augmented Generation*) orientado a consultas documentales sobre primeros auxilios y a interacciones informativas. n8n orquesta los workflows, Ollama ejecuta localmente los modelos y un bot propio conecta Discord con los webhooks del sistema.
 
 > Alex-rag nació a partir del concepto general del proyecto ALEX, pero actualmente funciona de manera independiente. No está integrado con el backend principal de ALEX, y una posible integración futura no forma parte de su implementación actual.
 
@@ -17,33 +17,43 @@ Alex-rag es una implementación independiente de un sistema **RAG** (*Retrieval-
 
 El uso local de modelos no garantiza privacidad absoluta: esta también depende de la configuración de servicios, integraciones y almacenamiento.
 
-## Características implementadas
+## Componentes y funciones actuales
 
-- Infraestructura administrada con Docker Compose.
-- n8n como motor de automatización y orquestación.
-- Ollama con los modelos `llama3.2:3b`, `qwen2.5:3b` y `qwen3-embedding:0.6b`.
-- Supabase para almacenamiento y recuperación vectorial, según la configuración operativa declarada por el proyecto.
-- Memoria conversacional configurada dentro de los mecanismos disponibles en n8n.
-- Bot de Discord como puente entre los usuarios y los webhooks de n8n.
-- Qdrant definido como contenedor opcional con perfil `ia`; su uso activo debe verificarse en la configuración de los workflows.
+- **Flujo principal:** n8n orquesta el procesamiento multiagente. El extractor recupera y sintetiza información documental; el validador evalúa su pertinencia, suficiencia y posibles contradicciones, y prepara observaciones; el redactor construye la respuesta final. El validador no redacta la respuesta.
+- **Ruta social:** el redactor también atiende mensajes sociales que no requieren investigación documental. No debe inventar información ni presentarse como sustituto de personal sanitario.
+- **Ingesta documental:** existe un workflow independiente para incorporar y procesar documentos.
+- **Modelos Ollama:** `llama3.2:3b` para el extractor, `qwen3:4b` para el validador, `gemma3:4b` para el redactor y `qwen3-embedding:0.6b` para embeddings.
+- **Almacenamiento:** Supabase proporciona el almacenamiento y la recuperación vectorial documental; PostgreSQL Chat Memory proporciona memoria conversacional.
+- **Interfaz:** el bot propio de Discord enruta mensajes hacia webhooks de n8n.
+- **Infraestructura:** Docker Compose define los servicios de n8n, Ollama y el bot. Qdrant también está definido bajo el perfil `ia`, pero no se considera parte del flujo activo documentado.
+
+La descripción de los workflows, roles y modelos de n8n anterior refleja el estado confirmado por el responsable del proyecto. Los archivos de exportación de esos workflows no están incluidos en este repositorio, por lo que su configuración interna no puede verificarse aquí.
+
+Según el estado confirmado por el responsable, n8n, Ollama, Supabase, PostgreSQL Chat Memory, Discord y `bot-discord` forman parte del flujo de producción. El repositorio permite verificar el código del bot y las definiciones locales de Compose, pero no el estado del despliegue en vivo ni las conexiones externas.
 
 ## Arquitectura resumida
 
-Discord recibe los mensajes del usuario y los envía al bot `discord-bot`. El bot selecciona el webhook configurado y llama a n8n. n8n orquesta la recuperación y la generación mediante los modelos disponibles en Ollama y el almacenamiento documental configurado. La documentación de los nodos y parámetros internos de los workflows se pospone hasta que se estabilice su configuración.
+Discord entrega los mensajes al bot `discord-bot`, que selecciona un webhook según la configuración del canal y reenvía la solicitud a n8n. Para consultas documentales, el workflow principal coordina recuperación, validación y redacción; los mensajes sociales siguen una ruta que evita la investigación documental. El workflow de ingesta documental es independiente. Los workflows usan Supabase para recuperación vectorial, PostgreSQL Chat Memory para memoria conversacional y Ollama para inferencia y embeddings.
+
+El servicio `pdf-extractor` es una herramienta auxiliar disponible en el repositorio, no un componente del procesamiento documental activo. No obstante, Docker Compose lo define sin perfil, por lo que un `docker compose up` normal también inicia ese contenedor. Su integración potencial con n8n no implica que forme parte del workflow de producción.
 
 ## Tecnologías principales
 
 - [n8n](https://n8n.io/)
 - [Ollama](https://ollama.com/)
 - [Supabase](https://supabase.com/)
+- PostgreSQL Chat Memory
 - [Discord](https://discord.com/) y discord.js
 - [Docker](https://www.docker.com/) y Docker Compose
 - [Nginx](https://nginx.org/)
-- [Qdrant](https://qdrant.tech/) como componente opcional de infraestructura
+- [Qdrant](https://qdrant.tech/) como servicio opcional definido en Compose; no se documenta como almacén vectorial activo
+- FastAPI, Poppler y Tesseract OCR para la herramienta auxiliar `pdf-extractor`
 
 ## Estado del proyecto
 
-La infraestructura básica, el bot de Discord y los mecanismos RAG configurados en n8n forman parte del estado actual. El RAG multiagente está previsto como objetivo futuro prioritario para mensajes de texto. La recepción y transcripción de audio mediante STT está contemplada únicamente como objetivo futuro.
+La etapa principal de desarrollo está cerrada. El trabajo actual se centra en documentar, probar y evaluar la implementación. No se publican resultados de evaluación en este repositorio; la metodología y los resultados deben mantenerse separados, y estos últimos requieren pruebas realizadas.
+
+Alex-RAG ofrece orientación informativa y no sustituye la valoración ni las indicaciones de personal sanitario. La calidad de la recuperación y de las respuestas depende de los documentos disponibles, la configuración de los workflows y los modelos utilizados.
 
 ## Documentación
 
@@ -56,4 +66,6 @@ Consulta el [índice de documentación](docs/README.md) para navegar por toda la
 - [Modelos Ollama](docs/ai/ollama-models.md)
 - [Integración con Discord](docs/integrations/discord-bot.md)
 - [Guía de despliegue](docs/deployment/deployment-guide.md)
+- [Metodología de evaluación](docs/evaluation/methodology.md)
+- [Servicio auxiliar de extracción PDF](pdf-extractor/README.md)
 

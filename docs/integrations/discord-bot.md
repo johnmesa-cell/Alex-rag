@@ -1,17 +1,18 @@
 # Integración con Discord
 
-El componente `bot-discord` actúa como puente de comunicación entre Discord y n8n. No realiza recuperación RAG ni ejecución de modelos.
+El componente `bot-discord` actúa como puente de comunicación entre Discord y n8n. No realiza recuperación RAG ni ejecuta modelos. La clasificación de mensajes sociales y el enrutamiento hacia agentes corresponden a los workflows de n8n, no al código del bot.
 
 ## Comunicación
 
 1. Discord entrega un evento `messageCreate`.
-2. El bot acepta mensajes de usuarios pertenecientes a un servidor y presentes en canales configurados.
-3. Ignora mensajes enviados por bots y canales sin ruta.
-4. El bot envía el mensaje y metadatos al webhook correspondiente de n8n.
-5. n8n responde con texto.
-6. El bot divide respuestas mayores a 2000 caracteres y las envía a Discord.
+2. El bot descarta mensajes de bots, mensajes fuera de un servidor y mensajes de canales sin ruta configurada.
+3. El bot envía el mensaje y sus metadatos al webhook configurado para el canal.
+4. n8n procesa la solicitud y devuelve texto; el cliente acepta una respuesta en texto plano o en campos `response`, `output`, `text` o `message`.
+5. El bot divide respuestas mayores a 2000 caracteres y las envía a Discord.
 
 El bot procesa mensajes por usuario mediante una cola secuencial y conserva mensajes procesados durante diez minutos para evitar duplicados.
+
+Según el estado confirmado por el responsable, n8n dirige las consultas documentales al workflow multiagente y los mensajes sociales a una ruta que no activa investigación documental. Los archivos de workflow no están incluidos en el repositorio, así que esta lógica no se puede verificar desde la implementación local del bot.
 
 ## Variables de entorno
 
@@ -21,7 +22,7 @@ La plantilla y los nombres están en [`.env.example`](../../.env.example):
 - `DISCORD_CHANNEL_ROUTES`: objeto JSON que asigna IDs de canales a URLs de webhooks HTTP(S).
 - `DISCORD_LEGACY_SQL_SESSION_CHANNEL_IDS`: canales con formato histórico de sesión SQL.
 - `N8N_WEBHOOK_SECRET`: secreto compartido enviado en la cabecera `X-N8N-WEBHOOK-SECRET`.
-- `DISCORD_REQUEST_TIMEOUT_MS`: timeout positivo de la solicitud a n8n.
+- `DISCORD_REQUEST_TIMEOUT_MS`: timeout positivo de la solicitud a n8n; el código usa 120000 ms si la variable no está definida.
 
 Los valores reales no deben registrarse en Git.
 
@@ -38,7 +39,7 @@ Los IDs históricos solo se aplican a canales incluidos en `DISCORD_LEGACY_SQL_S
 
 ## Payload enviado a n8n
 
-El bot usa `POST` con JSON y envía:
+El bot usa `POST` con JSON y envía la cabecera de autenticación `X-N8N-WEBHOOK-SECRET` y los campos:
 
 - `message`;
 - `sessionId`;
@@ -46,7 +47,7 @@ El bot usa `POST` con JSON y envía:
 - `guildId`;
 - `channelId`.
 
-No se han documentado detalles internos de los workflows que reciben este payload.
+El secreto debe coincidir con la autenticación que configure el webhook en n8n. No se debe registrar ni publicar su valor.
 
 ## Permisos de Discord
 
@@ -56,12 +57,14 @@ El bot requiere las intents de servidor y mensajes de servidor, además de `Mess
 
 El servicio se construye con [`../../bot-discord/Dockerfile`](../../bot-discord/Dockerfile), que usa Node.js 22 Alpine, instala dependencias de producción y ejecuta `src/index.js` como usuario `node`.
 
-Comandos comprobados por los scripts del proyecto:
+El repositorio define estos comandos para ejecutar las pruebas y construir el contenedor:
 
 ```bash
 npm --prefix bot-discord test
 docker compose build discord-bot
 ```
+
+Las pruebas del bot son pruebas automatizadas locales; su presencia no demuestra por sí sola el estado del servicio desplegado ni el funcionamiento de los workflows de n8n.
 
 ## Seguridad
 

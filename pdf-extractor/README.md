@@ -1,6 +1,19 @@
 # PDF Extractor
 
-Servicio HTTP independiente que extrae texto con Poppler (`pdftotext -layout`) en una sola ejecución por documento y usa Tesseract OCR en español únicamente cuando la capa de texto de una página parece defectuosa. Convierte a imagen solo las páginas que necesitan OCR, a 300 DPI. Los PDFs, la salida temporal de Poppler y las imágenes viven en almacenamiento temporal y se eliminan al terminar cada solicitud.
+`pdf-extractor` es una herramienta opcional desarrollada para el proyecto. Proporciona un servicio HTTP independiente que extrae texto con Poppler (`pdftotext -layout`) en una sola ejecución por documento y usa Tesseract OCR en español únicamente cuando la capa de texto de una página parece defectuosa. Convierte a imagen solo las páginas que necesitan OCR, a 300 DPI. Los PDFs, la salida temporal de Poppler y las imágenes viven en almacenamiento temporal y se eliminan al terminar cada solicitud.
+
+El servicio no forma parte del workflow de procesamiento documental activo ni se presenta como un componente de producción. Docker Compose lo define sin perfil, por lo que un `docker compose up -d` general lo inicia; los comandos que especifican servicios explícitamente pueden omitirlo. No publica puertos en el host.
+
+## Arquitectura y requisitos
+
+- API implementada con FastAPI y servida con Uvicorn.
+- Python 3.12 en la imagen del contenedor.
+- Poppler (`pdfinfo`, `pdftotext`, `pdftoppm`) para contar páginas, extraer texto y renderizar páginas.
+- Tesseract OCR con el paquete de idioma español `spa`.
+- Directorio temporal `/tmp`; los archivos se eliminan al completar cada solicitud.
+- El contenedor corre como usuario no privilegiado y con sistema de archivos raíz de solo lectura.
+
+El servicio procesa páginas secuencialmente. El OCR solo se ejecuta en páginas marcadas por la heurística de calidad y no garantiza recuperar correctamente todo el texto.
 
 ## Construir y levantar solo este servicio
 
@@ -15,6 +28,8 @@ docker compose logs -f pdf-extractor
 `--no-deps` evita iniciar o reiniciar los demás servicios. El extractor no publica puertos en el host; solo es accesible por la red interna `ia-net` en `http://pdf-extractor:8000`.
 
 El límite de carga predeterminado es 50 MiB y el tiempo máximo total de extracción es **3200 segundos**. Se puede sobrescribir mediante `PDF_EXTRACTION_TIMEOUT_SECONDS` en el entorno del contenedor; el Compose actual no inyecta esa variable. El plazo cubre `pdfinfo`, Poppler, la validación de páginas, el fallback y el OCR. La recepción y copia inicial del upload ocurren antes de iniciar ese plazo. La extracción y el OCR se procesan secuencialmente.
+
+En Compose, el límite de carga se configura con `PDF_MAX_UPLOAD_SIZE_MB` y su valor predeterminado es 50 MiB. El contenedor está limitado a 512 MiB de memoria y 1 CPU; `/tmp` usa un `tmpfs` de hasta 256 MiB con `noexec` y `nosuid`. El plazo de 3200 segundos es el valor predeterminado del código y no se inyecta como variable en el Compose actual. La carga, los archivos temporales y las páginas renderizadas compiten por los recursos disponibles; el límite de memoria y el tamaño de `tmpfs` no son equivalentes a una garantía de que cualquier documento que cumpla el límite de carga pueda procesarse.
 
 ## Extracción y correspondencia de páginas
 
@@ -72,3 +87,9 @@ python -m pip install -r pdf-extractor/requirements-dev.txt
 cd pdf-extractor
 python -m unittest discover -s tests
 ```
+
+`test_main.py` comprueba el contrato HTTP, validaciones de carga y respuestas de error con dependencias simuladas. `test_extraction.py` simula Poppler y Tesseract para comprobar heurísticas, orden y correspondencia de páginas, fallback, limpieza temporal y manejo de errores y timeouts. Estas pruebas no miden la calidad de OCR sobre PDFs reales, no prueban compatibilidad con una variedad de documentos escaneados, no verifican la integración efectiva con un workflow de n8n y no aportan mediciones de rendimiento o estabilidad en el contenedor desplegado.
+
+En la ejecución local de revisión del 2 de diciembre de 2026, `python -m unittest discover -s tests` terminó con 16 pruebas correctas y 2 errores en Windows con Python 3.13. `test_main.py` no pudo cargarse porque faltaba FastAPI en el entorno (`ModuleNotFoundError`); además, `test_tesseract_failure_is_reported` encontró un `PermissionError` al limpiar un archivo temporal que seguía en uso. Por tanto, esta ejecución no es un resultado satisfactorio de la suite completa: las pruebas HTTP no se ejecutaron y la prueba de limpieza requiere validarse en el entorno de ejecución previsto. Las dependencias de desarrollo no se instalaron durante esta revisión.
+
+La existencia de pruebas automatizadas no equivale a resultados de evaluación del servicio en producción. No se declaran aquí métricas de exactitud, latencia ni cobertura de documentos reales.
