@@ -1,6 +1,6 @@
 # Documentación de Alex-RAG
 
-Esta carpeta reúne la documentación técnica de la implementación actual, organizada por responsabilidades. Los workflows de n8n no están exportados en este repositorio; las descripciones funcionales reflejan el estado confirmado por el responsable del proyecto y no permiten verificar sus nodos, conexiones, prompts ni parámetros internos.
+Esta carpeta reúne la documentación técnica de la implementación actual, organizada por responsabilidades. Las cuatro exportaciones JSON de n8n están en [`workflows/`](workflows/); consulta su [inventario y descripción](workflows/README.md) para distinguir la versión vigente de las históricas y del workflow auxiliar. Las exportaciones permiten revisar sus nodos y conexiones, pero no acreditan por sí solas el estado actual de una instancia desplegada.
 
 ## Contenido
 

@@ -12,7 +12,7 @@ El componente `bot-discord` actúa como puente de comunicación entre Discord y 
 
 El bot procesa mensajes por usuario mediante una cola secuencial y conserva mensajes procesados durante diez minutos para evitar duplicados.
 
-Según el estado confirmado por el responsable, n8n dirige las consultas documentales al workflow multiagente y los mensajes sociales a una ruta que no activa investigación documental. Los archivos de workflow no están incluidos en el repositorio, así que esta lógica no se puede verificar desde la implementación local del bot.
+La [exportación del workflow multiagente vigente](../workflows/Alex-RAG%20multiag%C3%A9ntico%20con%20Discord%20con%20SQL.json) muestra el webhook de entrada y una condición que dirige los saludos reconocidos al agente de comunicación y respuesta; las demás consultas pasan por el extractor y el validador antes de la respuesta final. El bot sigue siendo el puente de transporte y no implementa esa clasificación.
 
 ## Variables de entorno
 
@@ -22,7 +22,7 @@ La plantilla y los nombres están en [`.env.example`](../../.env.example):
 - `DISCORD_CHANNEL_ROUTES`: objeto JSON que asigna IDs de canales a URLs de webhooks HTTP(S).
 - `DISCORD_LEGACY_SQL_SESSION_CHANNEL_IDS`: canales con formato histórico de sesión SQL.
 - `N8N_WEBHOOK_SECRET`: secreto compartido enviado en la cabecera `X-N8N-WEBHOOK-SECRET`.
-- `DISCORD_REQUEST_TIMEOUT_MS`: timeout positivo de la solicitud a n8n; el código usa 120000 ms si la variable no está definida.
+- `DISCORD_REQUEST_TIMEOUT_MS`: tiempo máximo que el puente espera la respuesta de n8n, expresado en milisegundos. El valor de referencia en [`.env.example`](../../.env.example) es `10800000` ms (tres horas); si la variable no está definida, el código usa `120000` ms. Aumentar este timeout no acelera las ejecuciones, no aumenta la capacidad de procesamiento y no resuelve la contención de recursos del VPS.
 
 Los valores reales no deben registrarse en Git.
 

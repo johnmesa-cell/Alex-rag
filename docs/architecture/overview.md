@@ -8,7 +8,7 @@ El sistema no sustituye la valoración ni las indicaciones de personal sanitario
 
 ## Estado y evidencia
 
-La arquitectura funcional que sigue refleja el estado confirmado por el responsable del proyecto. Los archivos de exportación de n8n no están incluidos en el repositorio. Por ello, las funciones generales y asignaciones de modelos se documentan como estado confirmado por el responsable; los nodos, conexiones, prompts, parámetros y detalles de despliegue no se presentan como verificados localmente.
+Las cuatro exportaciones JSON de n8n están disponibles en el [inventario de workflows](../workflows/README.md). Sus nombres, nodos, conexiones y etiquetas de modelos permiten contrastar las etapas de evolución y la estructura del workflow multiagente vigente. El campo `active` es un valor de la exportación y no demuestra por sí solo qué workflows están habilitados actualmente en el entorno de producción.
 
 ## Componentes
 
@@ -16,12 +16,12 @@ La arquitectura funcional que sigue refleja el estado confirmado por el responsa
 |---|---|---|
 | Discord | Interfaz de entrada y salida para usuarios. | Parte del flujo de producción según confirmación del responsable; el despliegue real no se verifica localmente. |
 | `bot-discord` | Filtra mensajes y canales según su configuración, envía solicitudes a webhooks de n8n y devuelve las respuestas. | Código verificable en el repositorio y parte del flujo de producción según confirmación del responsable; el estado del despliegue no se verifica aquí. |
-| n8n | Orquesta el workflow multiagente, la ruta social y el workflow independiente de ingesta documental. | Componente de producción y funciones confirmados por el responsable; exports no versionados. |
-| Ollama | Ejecuta los modelos de lenguaje y embeddings localmente. | Servicio definido en Compose; uso en producción y asignación por agente confirmados por el responsable. |
-| Supabase | Almacenamiento y recuperación vectorial documental. | Uso en producción confirmado por el responsable; no está provisionado por el Compose local. |
-| PostgreSQL Chat Memory | Memoria conversacional conectada desde n8n. | Uso en producción confirmado por el responsable; configuración interna no disponible localmente. |
+| n8n | Orquesta el workflow multiagente de producción y conserva versiones históricas y el workflow auxiliar de ingesta. | Exportaciones disponibles; consulta [Workflows de n8n](../workflows/README.md). |
+| Ollama | Ejecuta los modelos de lenguaje y embeddings localmente. | Servicio definido en Compose; etiquetas y conexiones de modelos visibles en el export vigente. |
+| Supabase | Almacenamiento y recuperación vectorial documental. | Nodo de vector store conectado al agente extractor en el workflow vigente; no está provisionado por el Compose local. |
+| PostgreSQL Chat Memory | Memoria conversacional conectada a los agentes del workflow vigente. | Nodos y claves de sesión visibles en la exportación multiagente. |
 | Nginx | Proxy inverso hacia n8n en la configuración incluida. | Archivo local disponible; el modo TLS del despliegue real está pendiente de verificación. |
-| Qdrant | Servicio de base vectorial definido con el perfil `ia`. | Opcional; no se documenta como parte de la recuperación activa. |
+| Qdrant | Servicio de base vectorial definido con el perfil `ia`. | Aparece en la primera versión histórica y en nodos de otras exportaciones; no está conectado al agente extractor del workflow vigente. |
 | `pdf-extractor` | Herramienta HTTP para extraer texto de PDF con Poppler y OCR selectivo. | Auxiliar, fuera del flujo documental activo. Compose lo inicia por defecto porque el servicio no tiene perfil. |
 
 La definición de infraestructura puede consultarse en [Docker y contenedores](../infrastructure/docker.md) y [Redes Docker](../infrastructure/networking.md).
@@ -35,7 +35,7 @@ La definición de infraestructura puede consultarse en [Docker y contenedores](.
 | Redactor | `gemma3:4b` | Convierte la información validada en una respuesta natural, clara y coherente; también responde en la ruta social sin investigación documental. |
 | Embeddings | `qwen3-embedding:0.6b` | Genera representaciones vectoriales para la recuperación documental. |
 
-Estas asignaciones reflejan el estado confirmado por el responsable del proyecto; no pueden verificarse contra workflows exportados en este repositorio. Consulta [Modelos Ollama](../ai/ollama-models.md).
+Las etiquetas y conexiones de estos cuatro modelos coinciden con los nodos del workflow multiagente vigente. Consulta [Modelos Ollama](../ai/ollama-models.md) y el [JSON de producción](../workflows/Alex-RAG%20multiag%C3%A9ntico%20con%20Discord%20con%20SQL.json).
 
 ## Flujos funcionales
 
@@ -49,15 +49,15 @@ Estas asignaciones reflejan el estado confirmado por el responsable del proyecto
 6. El redactor formula la respuesta final a partir de la información validada.
 7. El bot entrega la respuesta en Discord.
 
-PostgreSQL Chat Memory proporciona memoria conversacional según la configuración confirmada del workflow. Sus reglas de sesión y retención no se pueden describir con precisión sin el export de n8n.
+El workflow vigente conecta nodos PostgreSQL Chat Memory a los tres agentes, con claves de sesión diferenciadas. La configuración detallada de esos nodos está disponible en la exportación JSON.
 
 ### Mensaje social
 
-Los mensajes que no requieren investigación documental siguen una ruta que evita activar la recuperación RAG y son atendidos por el redactor. El bot de Discord implementa el transporte hacia el webhook, pero la clasificación y el enrutamiento social ocurren dentro de n8n; no se pueden verificar en los fuentes locales del bot.
+El workflow vigente contiene una condición que reconoce saludos y mensajes sociales breves, y los dirige directamente al agente de comunicación y respuesta. Las demás consultas siguen la ruta de extracción y validación antes de llegar al redactor. El bot de Discord solo transporta la solicitud al webhook; la condición y el enrutamiento se encuentran en la [exportación multiagente](../workflows/Alex-RAG%20multiag%C3%A9ntico%20con%20Discord%20con%20SQL.json).
 
 ### Ingesta documental
 
-Un workflow independiente incorpora y procesa documentos para la base documental utilizada por la recuperación. El uso de Supabase y del modelo `qwen3-embedding:0.6b` forma parte del estado confirmado por el responsable. No se especifican aquí etapas como extracción, segmentación, metadatos o reglas de actualización porque los nodos y parámetros del workflow no están disponibles en el repositorio.
+La exportación independiente de ingesta está marcada `active: false`. Incluye nodos para descarga desde Google Drive, extracción de archivos, embeddings y vector stores de Supabase y Qdrant. Sin embargo, su grafo no muestra una conexión principal desde `Extract from File1` hacia los vector stores; por eso se documenta como workflow auxiliar de referencia, no como una ruta de ingesta end-to-end activa ni como parte de producción. Consulta [su exportación](../workflows/Alex%20RAG%20%E2%80%94%20Ingesta%20y%20Embedding%20de%20Documentos.json) antes de interpretar sus nodos.
 
 ### Diagrama resumido
 
@@ -66,21 +66,23 @@ flowchart LR
     U[Usuario] --> D[Discord]
     D --> B[Bot propio]
     B --> N[n8n]
-    N --> R{Tipo de mensaje}
-    R -->|Social| W[Redactor<br/>gemma3:4b]
-    R -->|Documental| E[Extractor<br/>llama3.2:3b]
+    N --> R{¿Es un saludo social?}
+    R -->|Sí| W[Agente de comunicación y respuesta<br/>gemma3:4b]
+    R -->|No| E[Extractor<br/>llama3.2:3b]
     S[(Supabase<br/>base vectorial)] <--> E
     E --> V[Validador<br/>qwen3:4b]
     V --> W
     W --> N
     N --> B
     B --> D
-    N <--> M[(PostgreSQL Chat Memory)]
-    I[Workflow independiente<br/>de ingesta] --> Q[Embeddings<br/>qwen3-embedding:0.6b]
-    Q --> S
+    E <--> M1[(Postgres Chat Memory)]
+    V <--> M2[(Postgres Chat Memory)]
+    W <--> M3[(Postgres Chat Memory)]
+    I[Workflow auxiliar de ingesta<br/>export inactive; conexión end-to-end no verificada]
+    H[Workflows RAG anteriores<br/>históricos: Qdrant/Simple Memory<br/>y Supabase/Postgres Chat Memory]
 ```
 
-El diagrama es una vista lógica de alto nivel; no representa nodos, conexiones ni parámetros concretos de n8n.
+El diagrama representa la arquitectura lógica del workflow vigente; el workflow de ingesta y las versiones históricas se muestran aparte porque no forman parte de su ruta de producción. Los detalles de cada exportación están en [docs/workflows/](../workflows/).
 
 ## Infraestructura y límites
 
@@ -92,4 +94,4 @@ La recuperación y la generación dependen de la calidad de los documentos, la c
 
 ## Relación con implementaciones anteriores
 
-La documentación anterior describe `agente-alex` como un componente independiente basado en ChromaDB y proveedores externos de inteligencia artificial. Es un antecedente histórico, no la arquitectura vigente de Alex-RAG. Alex-RAG funciona de forma independiente y no está integrado con el backend principal de ALEX.
+Las dos primeras exportaciones de Alex-RAG son versiones históricas: la primera combina Qdrant con Simple Memory y la segunda utiliza Supabase y PostgreSQL Chat Memory con un único agente. No deben confundirse con el workflow multiagente vigente. El proyecto anterior `agente-alex`, basado en ChromaDB y proveedores externos, también es un antecedente histórico, no la arquitectura actual de Alex-RAG. Alex-RAG funciona de forma independiente y no está integrado con el backend principal de ALEX.

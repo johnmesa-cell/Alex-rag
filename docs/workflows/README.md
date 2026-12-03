@@ -10,10 +10,12 @@ Los nombres de archivo de la tabla corresponden a los JSON que existen actualmen
 |---:|---|---|---|---|
 | 1 | RAG Simple Alex con Discord | [RAG Simple Alex con Discord.json](<RAG Simple Alex con Discord.json>) | Primera implementación funcional del RAG, con Qdrant como vector store y Simple Memory para el contexto conversacional. | Histórico |
 | 2 | RAG Simple Alex con Discord con SQL | [RAG Simple Alex con Discord con SQL.json](<RAG Simple Alex con Discord con SQL.json>) | Evolución de un único agente RAG: usa Supabase como vector store y PostgreSQL Chat Memory. | Histórico |
-| 3 | Alex RAG — Ingesta y Embedding de Documentos | [Alex RAG — Ingesta y Embedding de Documentos.json](<Alex RAG — Ingesta y Embedding de Documentos.json>) | Workflow independiente para recibir y preparar documentos, extraer y fragmentar su contenido, generar embeddings y almacenar documentos y vectores en Supabase. | Auxiliar |
+| 3 | Alex RAG — Ingesta y Embedding de Documentos | [Alex RAG — Ingesta y Embedding de Documentos.json](<Alex RAG — Ingesta y Embedding de Documentos.json>) | Export auxiliar con nodos de adquisición/extracción, embeddings y vector stores; la ruta end-to-end no se verifica en el grafo exportado. | Auxiliar |
 | 4 | Alex-RAG multiagéntico con Discord con SQL | [Alex-RAG multiagéntico con Discord con SQL.json](<Alex-RAG multiagéntico con Discord con SQL.json>) | Versión vigente de producción: coordina extractor, validador y redactor, e incluye una ruta para mensajes sociales que evita la investigación documental completa cuando no se requiere. | Vigente en producción |
 
 El estado histórico, auxiliar o vigente describe el papel de cada workflow en la evolución del proyecto. El campo `active` incluido en un JSON refleja el valor guardado en esa exportación y no confirma por sí solo el estado actual de activación en una instancia de n8n.
+
+La exportación de ingesta está marcada `active: false`. Además, su conexión principal termina en `Extract from File1` y no muestra una conexión de ese resultado hacia los vector stores. Por tanto, la presencia de nodos de Supabase, Qdrant, embeddings y carga documental no demuestra que esa exportación ejecute una ingesta completa.
 
 ## Descripción de los workflows
 
@@ -31,7 +33,7 @@ Segunda etapa de la evolución. Sustituyó Qdrant por Supabase como vector store
 
 ### 3. Alex RAG — Ingesta y Embedding de Documentos
 
-Workflow independiente del procesamiento de consultas. Recibe y prepara documentos, extrae y fragmenta el texto, genera embeddings y almacena el contenido y sus representaciones vectoriales en Supabase. Su estado es auxiliar y no debe confundirse con el workflow principal de conversación.
+Es una exportación auxiliar independiente del workflow de consultas. El grafo incluye un disparador manual, descarga desde Google Drive y extracción de archivos, además de nodos de carga documental, embeddings y vector stores de Supabase y Qdrant. Sin embargo, la conexión principal desde `Extract from File1` no llega a esos vector stores y el workflow está marcado `active: false`. Se conserva como evidencia de la evolución de la ingesta, no como prueba de una ruta end-to-end operativa ni como parte del workflow de producción.
 
 **Exportación:** [Alex RAG — Ingesta y Embedding de Documentos.json](<Alex RAG — Ingesta y Embedding de Documentos.json>).
 
